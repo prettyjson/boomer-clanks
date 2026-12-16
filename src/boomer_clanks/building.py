@@ -46,7 +46,7 @@ class Building:
         self.ledger = Ledger(records / "ledger.jsonl", echo, resume=True)
         self.log = WorkLog(records / "worklog.json")
         self.cabinet = Records(FolderShelf(company.knowledge)) if company.knowledge else Records()
-        self.meter = Meter(company)
+        self.meter = Meter(company, timecards=records / "timecards.jsonl")
         state = State(records / "state.json")
         state.spent = 0.0  # Every visit comes with its own budget.
         self.day = Workday(company, self.office, brain(company, self.meter), self.ledger, self.clock, self.meter,

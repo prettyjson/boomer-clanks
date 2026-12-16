@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import threading
 from collections import Counter
+from datetime import UTC, datetime
+from pathlib import Path
 
 from .config import Company, Price
 
@@ -26,13 +29,14 @@ class SpendingFreeze(Exception):
 
 
 class Meter:
-    def __init__(self, company: Company, spent: float = 0.0) -> None:
+    def __init__(self, company: Company, spent: float = 0.0, timecards: Path | None = None) -> None:
         self.prices = PRICES | company.prices
         self.budget = company.limits.daily_budget_usd
         self.spent = spent
         self.calls = 0
         self.tokens: Counter[str] = Counter()
         self.by_agent: Counter[str] = Counter()
+        self.timecards = timecards
         self._lock = threading.Lock()
         for model in {a.model or company.model for a in company.agents}:
             if model not in self.prices:
@@ -63,6 +67,20 @@ class Meter:
             self.spent += cost
             self.by_agent[agent_id] += cost
         return cost
+
+    def punch(self, agent_id: str, provider: str, response, seconds: float, cost: float) -> None:
+        """One line for every answer, on the real clock instead of the office one. Not what was said, only that it was."""
+        if not self.timecards:
+            return
+        usage = response.usage
+        card = {"at": datetime.now(UTC).isoformat(timespec="seconds"), "seconds": round(seconds, 1), "agent": agent_id,
+                "provider": provider, "model": response.model, "id": response.id,
+                "input": sum(getattr(usage, f"{kind}input_tokens") or 0 for kind in ("", "cache_read_", "cache_creation_")),
+                "output": usage.output_tokens or 0, "cost": round(cost, 6)}
+        with self._lock:
+            self.timecards.parent.mkdir(parents=True, exist_ok=True)
+            with self.timecards.open("a") as file:
+                file.write(json.dumps(card) + "\n")
 
     def reset(self) -> None:
         with self._lock:

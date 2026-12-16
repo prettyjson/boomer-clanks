@@ -93,6 +93,10 @@ These rules are in the code, so an agent can't skip them:
 
 They can still misread a policy or answer the wrong question. Look the work over before you rely on it, as the note will remind you.
 
+## Take the challenge
+
+Give them a job of your own, and show us what came back. You don't need Microsoft 365, and a free AI model will do. We'll airdrop some of what the project has earned to people whose entries we merge. **[How to enter](CHALLENGE.md)**
+
 ## The architecture
 
 | What you'd call it | What we use |

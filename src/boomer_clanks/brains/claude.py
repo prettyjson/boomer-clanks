@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from contextlib import contextmanager
 
 import anthropic
@@ -108,13 +109,15 @@ class ClaudeBrain:
     def _call(self, agent: Agent, messages: list[dict], use_tools: bool = True):
         self.meter.check()
         model = agent.model or self.company.model
+        started = time.monotonic()
         try:
             response = self._send(model, agent, messages, use_tools)
         except anthropic.APIStatusError as error:
             raise ShiftFailed(f"{self.provider.name} API error {error.status_code}: {error.message}") from error
         except anthropic.APIConnectionError as error:
             raise ShiftFailed(f"could not reach {self.provider.name}") from error
-        self.meter.charge(agent.id, model, response.usage)
+        cost = self.meter.charge(agent.id, model, response.usage)
+        self.meter.punch(agent.id, self.provider.name, response, time.monotonic() - started, cost)
         return response
 
     def work(self, desk: Desk, unread, reminders, today) -> None:

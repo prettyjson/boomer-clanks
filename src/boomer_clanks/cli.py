@@ -253,6 +253,46 @@ def cmd_doctor(args) -> None:
     raise SystemExit(0 if examine(load_company(args.company), args.canary) else 1)
 
 
+def cmd_enter(args) -> None:
+    from . import challenge
+
+    folder = challenge.enter(load_company(args.company), Path(args.office), args.github, args.sol, args.request, args.everything)
+    print(f"Packed {folder}:")
+    for path in sorted(folder.iterdir()):
+        print(f"  {path.name}")
+    problems, entry = challenge.check(folder)
+    if problems:
+        raise SystemExit("\nIt is not ready yet:\n" + "\n".join(f"  - {p}" for p in problems))
+    emails = sum(e["kind"] == "email" for e in entry["events"])
+    print(f"\nYour SOL address: {entry['sol'] or 'none, so no prize'}\n"
+          f"Once you push it, anyone can read it, including all {emails} emails and the names of the files they opened.\n"
+          f"Look through {folder / challenge.STORY} and {folder / challenge.RECORD} first. CHALLENGE.md has the next step.")
+
+
+def cmd_check(args) -> None:
+    from . import challenge
+
+    folder = Path(args.entry)
+    problems, entry = challenge.check(folder)
+    for problem in problems:
+        print(f"  ✋ {problem}")
+    if entry:
+        if not problems:
+            print(f"  ✅ {folder.name}'s entry is in order. Whether it's any good is up to a person.")
+        if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(summary, "a", encoding="utf-8") as file:
+                file.write(challenge.story(entry))
+        page = OUTPUT / f"challenge-{folder.name}.html"
+        page.parent.mkdir(exist_ok=True)
+        # A file that would not pass is not opened, not even here.
+        finished = {} if problems else {p.name: p.read_bytes() for p in folder.iterdir() if p.suffix in challenge.FINISHED}
+        page.write_text(challenge.replay(entry, finished), encoding="utf-8")
+        print(f"  Watch it back: {page}")
+        if args.open:
+            webbrowser.open(page.resolve().as_uri())
+    raise SystemExit(1 if problems else 0)
+
+
 def cmd_bench(args) -> None:
     from . import bench
 
@@ -303,7 +343,20 @@ def main(argv: list[str] | None = None) -> None:
     doctor = commands.add_parser("doctor", help="check a Microsoft 365 setup before going live")
     doctor.add_argument("--canary", required=True, help="a mailbox the app must NOT be able to open")
     doctor.set_defaults(run=cmd_doctor)
-    for command in (inbox, ask, run, org, doctor):
+    challenge = commands.add_parser("challenge", help="enter the challenge, or check somebody's entry (see CHALLENGE.md)")
+    steps = challenge.add_subparsers(dest="step", required=True)
+    enter = steps.add_parser("enter", help="pack up a finished job as a pull request")
+    enter.add_argument("request", nargs="?", help="which job, like WR-001 (default: the last one delivered)")
+    enter.add_argument("--github", required=True, metavar="NAME", help="your GitHub username")
+    enter.add_argument("--sol", required=True, metavar="ADDRESS", help="the Solana address for your prize, or none. It will be public")
+    enter.add_argument("--office", default="my-office", help="where they worked (default: my-office/)")
+    enter.add_argument("--everything", action="store_true", help="the office did other jobs too, and anyone may read about those")
+    enter.set_defaults(run=cmd_enter)
+    check = steps.add_parser("check", help="check an entry, and play it back")
+    check.add_argument("entry", help="its folder, like challenge/entries/prettyjson")
+    check.add_argument("--open", action="store_true", help="open the replay in a browser")
+    check.set_defaults(run=cmd_check)
+    for command in (inbox, ask, run, org, doctor, enter):
         command.add_argument("--company", default=os.environ.get("BOOMER_COMPANY", "consolidated"),
                              help="a shipped company or a path to your own YAML")
     bench = commands.add_parser("bench", help="scale test with modelled costs (no API key)")

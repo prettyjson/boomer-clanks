@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # Challenge entries have a check of their own.
+    paths-ignore: ["challenge/entries/**"]
 permissions:
   contents: read
 jobs:

@@ -1,0 +1,30 @@
+name: challenge
+on:
+  pull_request:
+    paths: ["challenge/entries/**"]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event.pull_request.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Only their own folder
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          folder="challenge/entries/${AUTHOR,,}"
+          echo "folder=$folder" >> "$GITHUB_ENV"
+          others=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD | grep -v "^$folder/" || true)
+          if [ -n "$others" ]; then
+            echo "::error::An entry can only add files to $folder. This one also changes: $(echo "$others" | tr '\n' ' ')"
+            exit 1
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -e .
+      - run: boomer challenge check "$folder"
