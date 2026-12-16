@@ -1,0 +1,13 @@
+{
+	admin off
+}
+
+# Railway says which port to use, and handles HTTPS.
+:{$PORT:8080} {
+	root * /srv
+	encode zstd gzip
+	header X-Content-Type-Options nosniff
+	@pictures path *.gif *.png *.svg
+	header @pictures Cache-Control "public, max-age=86400"
+	file_server
+}

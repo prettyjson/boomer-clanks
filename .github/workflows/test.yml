@@ -22,3 +22,16 @@ jobs:
       - run: boomer demo
       - run: boomer demo stapler
       - run: boomer bench --agents 10,100
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f site/Dockerfile -t boomer-site .
+      - run: docker run -d -e PORT=9000 -p 9000:9000 boomer-site
+      - name: Load the page and everything on it
+        run: |
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors localhost:9000/ -o page.html
+          grep -oE '(href|src|srcset)="[^"#:]+"' page.html | cut -d'"' -f2 | sort -u | while read -r file; do
+            echo "$file"
+            curl -fsS -o /dev/null "localhost:9000/$file"
+          done

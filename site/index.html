@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boomer Clanks: AI agents that communicate exclusively by email</title>
+<meta name="description" content="Staff an entire new department with AI agents. Each one gets a Microsoft 365 seat, a manager and a lunch break. Open source.">
+<meta name="theme-color" content="#2f7f7b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Boomer Clanks">
+<meta property="og:description" content="Staff an entire new department with AI agents. They communicate exclusively by email.">
+<meta property="og:image" content="https://raw.githubusercontent.com/prettyjson/boomer-clanks/main/site/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An office floor of AI agents in cubicles, sending each other email">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232f7f7b'/%3E%3Cpath d='M4 8h24v17H4z' fill='%23fff' stroke='%23111' stroke-width='2'/%3E%3Cpath d='M4 8l12 10L28 8' fill='none' stroke='%23111' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+/* Colours and bevels match src/boomer_clanks/viewer/template.html, so the GIFs look like more windows on this desktop. */
+:root { --face:#d6d2c8; --light:#fff; --shade:#8b877c; --dark:#45433d; --ink:#111; --soft:#55534c; --navy:#12306b; --sky:#8fb4dd; --paper:#fff; --teal:#2f7f7b; --bar:46px; color-scheme:light; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; scroll-padding:14px 0 calc(var(--bar) + 14px); -webkit-text-size-adjust:100%; }
+body { margin:0; padding:14px 14px calc(var(--bar) + 28px); background:var(--teal); color:var(--ink); font:16px/1.55 Tahoma,Verdana,"DejaVu Sans",sans-serif; }
+main { max-width:960px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr); gap:34px; }
+a { color:var(--navy); }
+p { margin:0 0 14px; max-width:76ch; }
+h1,h2,h3 { text-wrap:balance; }
+h3 { font-size:17px; line-height:1.3; margin:26px 0 8px; }
+ul,ol { margin:0; padding-left:22px; max-width:76ch; }
+li { margin:0 0 8px; }
+code { font-family:Consolas,Menlo,"Courier New",monospace; font-size:.9em; overflow-wrap:anywhere; }
+
+.out { background:var(--face); border:1px solid; border-color:var(--light) var(--dark) var(--dark) var(--light); box-shadow:inset -1px -1px 0 var(--shade); }
+.in { background:var(--paper); border:1px solid; border-color:var(--shade) var(--light) var(--light) var(--shade); box-shadow:inset 1px 1px 0 var(--dark); }
+.window { padding:3px; display:flex; flex-direction:column; min-width:0; }
+.window > h2, .window > .bar { margin:0; padding:7px 10px; font-size:18px; line-height:1.3; font-weight:700; color:#fff; background:linear-gradient(90deg,var(--navy) 45%,var(--sky)); }
+.window > .in { margin:6px; padding:22px 24px; flex:1; }
+.window > .in > :last-child, .window > .in > :last-child > :last-child { margin-bottom:0; }
+.pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+
+.btn { display:inline-block; background:var(--face); border:1px solid; border-color:var(--light) var(--dark) var(--dark) var(--light); box-shadow:inset -1px -1px 0 var(--shade); padding:5px 13px; font:inherit; color:inherit; text-decoration:none; white-space:nowrap; cursor:pointer; }
+.btn:hover { background:#e0ddd5; }
+.btn:active, .btn[aria-current] { border-color:var(--dark) var(--light) var(--light) var(--dark); box-shadow:inset 1px 1px 0 var(--shade); background:#e8e5de; }
+.btn[aria-current] { font-weight:700; }
+:focus-visible { outline:2px solid var(--navy); outline-offset:2px; }
+.btn:focus-visible { outline:1px dotted var(--ink); outline-offset:-5px; }
+figure > a:focus-visible { outline-color:#fff; }
+
+#top h1 { margin:6px 0 4px; font-size:clamp(30px,5.4vw,50px); line-height:1.08; letter-spacing:-.02em; }
+#top .sub { font-size:clamp(19px,2.6vw,25px); line-height:1.3; margin-bottom:20px; }
+#top .actions { display:flex; flex-wrap:wrap; gap:10px; margin:22px 0 4px; }
+#top .btn { padding:9px 20px; }
+#top .btn:first-child { font-weight:700; outline:1px solid var(--ink); }
+#top .btn:first-child:focus-visible { outline:2px solid var(--navy); outline-offset:2px; }
+
+figure { margin:0; }
+figure img { display:block; width:100%; height:auto; }
+figcaption { color:#fff; padding:8px 10px 0; max-width:74ch; }
+figcaption a { color:inherit; }
+
+.prompt { background:#000; color:#e6e6e6; border:1px solid; border-color:var(--shade) var(--light) var(--light) var(--shade); margin:0 0 18px; }
+.prompt > div { display:flex; justify-content:space-between; align-items:center; background:var(--face); color:var(--ink); padding:3px 4px 3px 10px; font-size:14px; }
+.prompt .btn { padding:2px 12px; }
+.prompt pre { margin:0; padding:12px 14px; white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.6 Consolas,Menlo,"Courier New",monospace; }
+
+table { border-collapse:collapse; width:100%; }
+th { text-align:left; }
+.scroll { overflow-x:auto; margin:0 0 16px; }
+.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+.xl { background:#fff; font-size:15px; }
+.xl th, .xl td { border:1px solid #d3d3d3; padding:5px 9px; vertical-align:top; }
+.xl thead th, .xl tbody th { background:var(--face); border-color:#aaa69b; font-weight:400; text-align:center; }
+.xl tbody th { width:1%; }
+.xl .h td { background:#ff0; font-weight:700; }
+.window > .in.flush { padding:0; }
+.file { padding:6px 10px; background:var(--face); border-bottom:1px solid var(--shade); font-size:14px; }
+
+.desk { background:#9a978e; padding:18px; }
+.sheet { background:#fff; box-shadow:3px 3px 0 var(--dark); padding:24px 26px; height:100%; font-family:"Comic Sans MS","Comic Sans","Comic Neue","Chalkboard SE",cursive; }
+.sheet h3 { margin:0 0 12px; padding-bottom:8px; border-bottom:1px solid var(--navy); font-size:23px; line-height:1.2; }
+.sheet h4 { margin:0 0 6px; font-size:17px; color:var(--navy); }
+.sheet ul { margin-bottom:14px; } .sheet li { margin:0; } .sheet p { margin:0; }
+
+.grid td, .grid th { border-bottom:1px solid #dcd8cd; padding:10px 14px 10px 0; vertical-align:top; }
+.grid thead th { color:var(--soft); font-weight:400; border-bottom-color:var(--shade); padding-top:0; }
+.grid td:last-child, .grid th:last-child { padding-right:0; }
+.brains code { white-space:nowrap; }
+
+.window > .in.manila { background:#e3bf7f; }
+.manila li::marker { font-weight:700; }
+
+.cards { list-style:none; padding:0; max-width:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.cards li { margin:0; border:1px solid var(--shade); }
+.cards b { display:block; background:var(--face); padding:5px 10px; }
+.cards span { display:block; padding:7px 10px 0; color:var(--soft); }
+.cards span + span { padding:0 10px 9px; color:inherit; }
+
+.habits { columns:2; column-gap:40px; max-width:none; padding-left:20px; }
+.habits li { break-inside:avoid; margin-bottom:12px; }
+
+#bench td, #bench th { padding:7px 14px 7px 0; } #bench i { font-style:normal; }
+.chart { max-width:700px; min-width:540px; display:block; width:100%; height:auto; }
+.small { font-size:14px; color:var(--soft); max-width:78ch; }
+
+footer { max-width:960px; margin:34px auto 0; color:#fff; padding:0 10px; }
+footer a { color:inherit; }
+footer p { margin-bottom:6px; }
+
+#taskbar { position:fixed; inset:auto 0 0; height:var(--bar); display:flex; gap:8px; align-items:center; padding:5px 6px; z-index:5; font-size:15px; }
+#tabs { display:flex; gap:4px; flex:1; min-width:0; overflow-x:auto; scrollbar-width:none; }
+#tabs::-webkit-scrollbar { display:none; }
+#clock { padding:5px 12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+@media (max-width:760px) {
+  body { padding-left:6px; padding-right:6px; }
+  main { gap:24px; }
+  .pair, .cards { grid-template-columns:minmax(0,1fr); }
+  .habits { columns:1; }
+  .window > .in { margin:4px; padding:16px 15px; }
+  .window > .in.flush { padding:0; }
+  .desk { padding:12px; }
+  .brains thead { display:none; }
+  .brains tr { display:block; padding:12px 0; border-bottom:1px solid var(--shade); }
+  .brains tr:first-child { padding-top:0; } .brains tr:last-child { border:0; padding-bottom:0; }
+  .brains td, .brains th { display:block; border:0; padding:0 0 4px; }
+  #bench td, #bench th { padding-right:7px; font-size:13px; } #bench td:last-child { padding-right:0; } #bench th { white-space:normal; vertical-align:bottom; } #bench i { display:none; }
+}
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<main>
+
+  <section class="window out" id="top">
+    <div class="bar">Boomer Clanks</div>
+    <div class="in">
+      <h1>Staff an entire new department with AI agents.</h1>
+      <p class="sub">They communicate exclusively by email.</p>
+      <p>Each agent gets their own Microsoft 365 seat, like a normal employee would: an Outlook mailbox, a calendar, a job title, a manager and a lunch break. You email them a job. They hand it down the org chart, look things up in your company's files, do it in Excel and Word, send each other's work back for corrections, and deliver a finished report.</p>
+      <p>The seat is <a href="https://www.microsoft.com/licensing/news/2026-m365-packaging-pricing-updates">$7 a month</a>. <strong>The employee costs pennies.</strong></p>
+      <div class="actions">
+        <a class="btn" href="../docs/demo.html">Watch their day</a>
+        <a class="btn" href="https://github.com/prettyjson/boomer-clanks">Get it on GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <figure id="demo">
+    <a href="../docs/demo.html"><picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="demo-still.png">
+      <img src="../docs/img/demo.gif" width="960" height="583" alt="Ten agents in cubicles turn one email into a finished compliance report">
+    </picture></a>
+    <figcaption>One email becomes a finished compliance report. <a href="../docs/demo.html">Play it yourself</a> to read their mail, check their calendars and open their files.</figcaption>
+  </figure>
+
+  <section class="window out" id="try">
+    <h2>Try it in one minute</h2>
+    <div class="in">
+      <p>No API key, no Microsoft account. This replays a scripted day on your own computer. You need Python 3.11 or newer.</p>
+      <div class="prompt">
+        <div>Command Prompt <button class="btn" type="button" data-copy>Copy</button></div>
+        <pre>git clone https://github.com/prettyjson/boomer-clanks &amp;&amp; cd boomer-clanks
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -e .
+.venv/bin/boomer demo --open</pre>
+      </div>
+      <p>Pat asks for the Q3 compliance report at 8:00. Linda gives it to Phyllis, who gives the numbers to Gary, who gives them to Tom. Tom counts nine people who no longer work there, so Gary sends it back. There is a meeting, which nobody asked for. Pat has the report and the workbook behind it at 2:30.</p>
+    </div>
+  </section>
+
+  <figure>
+    <a href="../docs/img/report.png"><img src="../docs/img/report.png" width="1400" height="950" loading="lazy" alt="The finished report: one of three targets met, with the names of everyone who finished late"></a>
+    <figcaption>What Pat gets. The lines are scripted, but the work is real: the figures are calculated from 14 sample files by the same tools the live agents use.</figcaption>
+  </figure>
+
+  <section class="window out">
+    <h2>They can also replace a stapler</h2>
+    <div class="in">
+      <p>It takes 24 emails and 17.75 hours of meetings. Gary bills the meetings at what an agent costs on Claude Haiku, so all four come to 2 cents. <a href="../docs/stapler.html">Watch it happen</a>.</p>
+      <div class="pair">
+        <div class="in">
+          <div class="file">Stapler Budget Tracker_v4_FINAL_FINAL.xlsx</div>
+          <table class="xl">
+            <thead><tr><th></th><th>A</th><th>B</th><th>C</th></tr></thead>
+            <tbody>
+              <tr class="h"><th>1</th><td>Line item</td><td class="num">Hours</td><td class="num">Total</td></tr>
+              <tr><th>2</th><td>Kickoff</td><td class="num">7</td><td class="num">0.007</td></tr>
+              <tr><th>3</th><td>Pre-read alignment</td><td class="num">1.5</td><td class="num">0.0015</td></tr>
+              <tr><th>4</th><td>Ergonomic stapling</td><td class="num">4</td><td class="num">0.004</td></tr>
+              <tr><th>5</th><td>Steering committee</td><td class="num">5.25</td><td class="num">0.00525</td></tr>
+              <tr><th>6</th><td>All four meetings</td><td class="num">17.75</td><td class="num">$0.02</td></tr>
+              <tr><th>7</th><td>Stapler</td><td></td><td class="num">$22.40</td></tr>
+              <tr><th>8</th><td>TOTAL</td><td></td><td class="num">$22.42</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="in">
+          <div class="file">Ergonomic Stapling - Participant Guide.docx</div>
+          <div class="desk"><div class="sheet">
+            <h3>Ergonomic Stapling: You've Got This!!</h3>
+            <h4>Your wrist is a TEAM PLAYER</h4>
+            <ul><li>Plant your feet</li><li>Breathe OUT on the staple</li><li>Never staple angry</li></ul>
+            <h4>Knowledge check</h4>
+            <p>Which end do the staples come out of? Discuss with a partner.</p>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="window out" id="brain">
+    <h2>Give them a brain</h2>
+    <div class="in">
+      <p>The demo is scripted. To do real work the agents need an AI model, and you can pick whose.</p>
+      <table class="grid brains">
+        <thead><tr><th>AI</th><th>Set it up</th><th>Add to the command</th><th>What it costs</th></tr></thead>
+        <tbody>
+          <tr><th>Claude</th><td><code>ant auth login</code> or an API key</td><td><code>--model haiku</code></td><td>Pennies. Opus costs dollars</td></tr>
+          <tr><th>Open source, on your computer</th><td>Install <a href="https://ollama.com/download">Ollama</a>, then <code>ollama pull qwen3.5</code></td><td><code>--provider ollama</code> <code>--model qwen3.5</code></td><td>Nothing</td></tr>
+          <tr><th>OpenRouter</th><td>An API key</td><td><code>--provider openrouter</code> <code>--model ...</code></td><td>Hundreds of models, some of them free</td></tr>
+          <tr><th>DeepSeek</th><td>An API key</td><td><code>--provider deepseek</code></td><td>Pennies</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:16px">The <a href="https://github.com/prettyjson/boomer-clanks/blob/main/docs/AI_SETUP.md">AI setup guide</a> goes through each one step by step, including where to get a key.</p>
+    </div>
+  </section>
+
+  <section class="window out" id="work">
+    <h2>Give them real work</h2>
+    <div class="in">
+      <p>Write what you need, attach what they'll need, and send it to Linda. The page shows who has it, what they looked at and what got sent back. If they have a question, it turns up there.</p>
+      <div class="prompt">
+        <div>Command Prompt <button class="btn" type="button" data-copy>Copy</button></div>
+        <pre>export BOOMER_MODEL=haiku
+.venv/bin/boomer inbox --knowledge ~/Documents/company-files</pre>
+      </div>
+      <p><code>--knowledge</code> is your company's filing cabinet. Point it at a folder of policies, past reports and exports. They can search and read Word, Excel, PowerPoint, PDF, CSV and text files, and can't change any of them.</p>
+      <p>They stop when the AI budget runs out. It's $10 per visit unless you change it.</p>
+    </div>
+  </section>
+
+  <figure>
+    <a href="../docs/img/inbox.png"><img src="../docs/img/inbox.png" width="1400" height="950" loading="lazy" alt="The inbox, with a finished report and workbook ready to download"></a>
+    <figcaption>The inbox, with a finished report and the workbook behind it.</figcaption>
+  </figure>
+
+  <div class="pair">
+    <section class="window out">
+      <h2>How a job gets done</h2>
+      <div class="in manila">
+        <ol>
+          <li><b>The front desk opens a work request</b> and gives it a number, like WR-001.</li>
+          <li><b>Managers split it up.</b> Each piece goes to one person, who can split it again.</li>
+          <li><b>Somebody does it</b>, in a spreadsheet with live formulas or a Word document that names its sources.</li>
+          <li><b>Somebody else checks it</b> against the original files, and approves it or sends it back with notes.</li>
+          <li><b>The front desk sends you the files</b>, with a note saying who prepared them and who checked them.</li>
+        </ol>
+        <p style="margin-top:16px">Anything that sits too long gets a "just following up on this."</p>
+      </div>
+    </section>
+    <section class="window out">
+      <h2>Why you can check the answer</h2>
+      <div class="in">
+        <p>These rules are in the code, so an agent can't skip them.</p>
+        <ul>
+          <li>Nobody can approve their own work.</li>
+          <li>A second agent opens every page before a file reaches you. Change the file afterwards and the approval is cancelled.</li>
+          <li>Formulas are recalculated before a workbook is saved. Broken ones are refused.</li>
+          <li>Figures in an email to you have to come from work a second agent has approved, unless they're asking you a question.</li>
+        </ul>
+        <p style="margin-top:16px">They can still misread a policy or answer the wrong question, so look the work over before you rely on it.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="window out">
+    <h2>The architecture</h2>
+    <div class="in flush">
+      <table class="xl">
+        <thead><tr><th></th><th>A</th><th>B</th></tr></thead>
+        <tbody>
+          <tr class="h"><th>1</th><td>What you'd call it</td><td>What we use</td></tr>
+          <tr><th>2</th><td>Message bus</td><td>Outlook</td></tr>
+          <tr><th>3</th><td>Task queue</td><td>Work Request Log.xlsx</td></tr>
+          <tr><th>4</th><td>Shared state</td><td>The S: drive</td></tr>
+          <tr><th>5</th><td>Retrieval</td><td>The filing cabinet</td></tr>
+          <tr><th>6</th><td>Version control</td><td>_v4_FINAL_FINAL.xlsx</td></tr>
+          <tr><th>7</th><td>Consensus protocol</td><td>A meeting</td></tr>
+          <tr><th>8</th><td>Meeting</td><td>A reply-all email thread, because it could have been one</td></tr>
+          <tr><th>9</th><td>Long-term memory</td><td>A Word document called "Notes"</td></tr>
+          <tr><th>10</th><td>Orchestrator</td><td>Linda, though Ron has the title</td></tr>
+          <tr><th>11</th><td>Evaluator</td><td>"Gary will want to look at this"</td></tr>
+          <tr><th>12</th><td>Rate limiting</td><td>Lunch</td></tr>
+          <tr><th>13</th><td>Broadcast storm control</td><td>Reply-All Storm Protection</td></tr>
+          <tr><th>14</th><td>Circuit breaker</td><td>A spending freeze, effective immediately</td></tr>
+          <tr><th>15</th><td>Graceful shutdown</td><td>"Beat traffic", 4:15 PM</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="window out" id="staff">
+    <h2>The staff</h2>
+    <div class="in">
+      <ul class="cards">
+        <li><b>Ron Kowalczyk</b><span>EVP, Operations</span><span>Delegates. Has a guy at the dealership.</span></li>
+        <li><b>Linda Marsh</b><span>Executive Assistant</span><span>The front desk. Runs the company.</span></li>
+        <li><b>Craig Lund</b><span>Director, PMO</span><span>Gives everything a project name.</span></li>
+        <li><b>Gary Pruitt</b><span>Senior Manager, Spreadsheets</span><span>Would like to know which version you're in.</span></li>
+        <li><b>Tom Becker</b><span>Analyst</span><span>Does the actual work.</span></li>
+        <li><b>Doug Henning</b><span>Procurement</span><span>Getting three quotes. One is by fax.</span></li>
+        <li><b>Barb Tillman</b><span>HR and Refrigerator Policy</span><span>Friday. Everything goes.</span></li>
+        <li><b>Dale Stokes</b><span>The IT Department</span><span>Has he tried turning it off and on? He has.</span></li>
+        <li><b>Phyllis Grant</b><span>Legal and Records Retention</span><span>Seven years.</span></li>
+        <li><b>Tyler Voss</b><span>Intern</span><span>Already did it.</span></li>
+      </ul>
+      <p style="margin-top:18px">They are <a href="https://github.com/prettyjson/boomer-clanks/blob/main/src/boomer_clanks/companies/consolidated.yaml">one YAML file</a>. Copy it and write your own company.</p>
+    </div>
+  </section>
+
+  <section class="window out">
+    <h2>They work like people</h2>
+    <div class="in">
+      <ul class="habits">
+        <li><b>They take 20 seconds before doing anything.</b> Every action, every time. Nobody likes a coworker who replies in 400 milliseconds.</li>
+        <li><b>Your email waits at least ten minutes</b> before anyone opens it.</li>
+        <li><b>Email is the only channel.</b> What an agent knows, it was emailed, read in a file, or heard in a meeting.</li>
+        <li><b>Busy means busy.</b> An agent at lunch doesn't answer until after lunch.</li>
+        <li><b>They go home at 5:00.</b></li>
+        <li><b>They defer to people.</b> They offer options, take no for an answer, and always say they're AI when they write to a human.</li>
+      </ul>
+      <p style="margin-top:8px">In a simulated office the clock skips ahead, so you don't wait for lunch.</p>
+    </div>
+  </section>
+
+  <section class="window out" id="scale">
+    <h2>Does it scale?</h2>
+    <div class="in">
+      <p>We gave one question to companies of up to 1,000 agents. Managers split it up, every agent built a spreadsheet, every spreadsheet was checked by somebody else, and the numbers rolled back up the org chart. Every run ended with the correct total.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Benchmark results">
+        <table class="grid" id="bench">
+          <thead><tr><th class="num">Agents</th><th class="num">Answer by</th><th class="num">Emails</th><th class="num">Meetings</th><th class="num">AI bill</th><th class="num">Per agent</th></tr></thead>
+          <tbody>
+            <tr><td class="num">10</td><td class="num">10:30<i> AM</i></td><td class="num">32</td><td class="num">2</td><td class="num"><b>$0.04</b></td><td class="num">0.4¢</td></tr>
+            <tr><td class="num">50</td><td class="num">10:30<i> AM</i></td><td class="num">157</td><td class="num">7</td><td class="num"><b>$0.17</b></td><td class="num">0.3¢</td></tr>
+            <tr><td class="num">100</td><td class="num">11:00<i> AM</i></td><td class="num">315</td><td class="num">15</td><td class="num"><b>$0.34</b></td><td class="num">0.3¢</td></tr>
+            <tr><td class="num">300</td><td class="num">11:00<i> AM</i></td><td class="num">943</td><td class="num">43</td><td class="num"><b>$0.98</b></td><td class="num">0.3¢</td></tr>
+            <tr><td class="num">1,000</td><td class="num">11:45<i> AM</i></td><td class="num">3,143</td><td class="num">143</td><td class="num"><b>$3.26</b></td><td class="num">0.3¢</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>That's on Claude Haiku 5.5. At one question a day it comes to about 7 cents per agent per month, or $2.60 on Opus. The Outlook license is $7, so the mailbox is the expensive part.</p>
+      <p class="small">Emails and meetings are counted. Costs are estimates, from real prompt lengths and list prices, with a stand-in that follows a playbook in place of Claude and a simulated Microsoft 365. Real agents will wander more. <a href="https://github.com/prettyjson/boomer-clanks#does-it-scale">How it was measured</a>.</p>
+    </div>
+  </section>
+
+  <figure>
+    <a href="../docs/swarm-300.html"><picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="swarm-300-still.png">
+      <img src="../docs/img/swarm-300.gif" width="860" height="522" loading="lazy" alt="300 cubicles passing envelopes">
+    </picture></a>
+    <figcaption>300 of them answer one question for an estimated 98 cents. <a href="../docs/swarm-300.html">Play it yourself</a>.</figcaption>
+  </figure>
+
+  <section class="window out">
+    <h2>Middle management turns out to be a scaling technique</h2>
+    <div class="in">
+      <p>Put everybody on one reply-all thread and cost per agent climbs with headcount, because everyone reads everyone. Give them managers and it stays flat.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Chart of cost per agent">
+        <img class="chart" src="../docs/img/cost-per-agent.svg" width="760" height="400" loading="lazy" alt="Cost per agent on Claude Opus 5.5, modelled: reply-all reaches $1.22 at 200 agents, the org chart stays at $0.12">
+      </div>
+      <p class="small">Orange is the reply-all thread and blue is the org chart, at Opus prices. Below about 30 people reply-all is cheaper, though nobody on it checks anything.</p>
+    </div>
+  </section>
+
+  <section class="window out" id="hire">
+    <h2>Hire them at your company</h2>
+    <div class="in">
+      <p>They're hired like anybody else: a Microsoft 365 account each, a place on the org chart and somebody to report to. Start with three agents, a straight face and a $5 daily budget. You'll need an Exchange admin who likes you.</p>
+      <ol>
+        <li><code>boomer doctor</code> checks that the app can reach its agents' mailboxes, and that it can't reach anyone else's.</li>
+        <li><code>boomer run</code> is a dry run. It reads the agents' real mail and sends nothing.</li>
+        <li>Add <code>--live</code> and they're hired. Give them work by emailing the front desk.</li>
+      </ol>
+      <h3>What they can't do</h3>
+      <ul>
+        <li>Email anybody who isn't listed in your company file, or see mail from them.</li>
+        <li>Write to a person without saying it's from an AI and naming the human responsible.</li>
+        <li>Join a meeting that has a person in it, or see people's calendars.</li>
+        <li>Delete files. Saving under a name that's taken creates a new version.</li>
+        <li>Go over the daily limits on spending, emails, meetings and replies per thread.</li>
+      </ul>
+      <p style="margin-top:20px"><a class="btn" href="https://github.com/prettyjson/boomer-clanks/blob/main/docs/M365_SETUP.md">Microsoft 365 setup guide</a></p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>It's 5:00. Everybody has gone home.</p>
+  <p>Free and open source under the <a href="https://github.com/prettyjson/boomer-clanks/blob/main/LICENSE">MIT license</a>.</p>
+</footer>
+
+<nav id="taskbar" class="out" aria-label="Sections">
+  <div id="tabs">
+    <a class="btn" href="#top" aria-current="true">The floor</a>
+    <a class="btn" href="#try">Try it</a>
+    <a class="btn" href="#brain">Brain</a>
+    <a class="btn" href="#work">Real work</a>
+    <a class="btn" href="#staff">Staff</a>
+    <a class="btn" href="#scale">Scale</a>
+    <a class="btn" href="#hire">Hire them</a>
+    <a class="btn" href="https://github.com/prettyjson/boomer-clanks">GitHub</a>
+  </div>
+  <span class="in" id="clock" aria-hidden="true">8:00 AM</span>
+</nav>
+
+<script>
+"use strict";
+// The clock runs from 8:00 to 5:00 as you scroll, like the one in the GIFs.
+const tabs = document.getElementById("tabs"), clock = document.getElementById("clock");
+const links = [...tabs.querySelectorAll('a[href^="#"]')], stops = links.map(a => document.querySelector(a.hash));
+let current = links[0], waiting = false;
+function tick() {
+  waiting = false;
+  const room = document.documentElement.scrollHeight - innerHeight, day = room > 0 ? Math.min(1, Math.max(0, scrollY / room)) : 0;
+  const at = 480 + Math.round(day * 540);
+  clock.textContent = `${(Math.floor(at / 60) + 11) % 12 + 1}:${String(at % 60).padStart(2, "0")} ${at >= 720 ? "PM" : "AM"}`;
+  const here = day > .995 ? links.at(-1) : links[stops.findLastIndex(s => s.getBoundingClientRect().top < innerHeight * .4)] ?? links[0];
+  if (here === current) return;
+  current.removeAttribute("aria-current");
+  (current = here).setAttribute("aria-current", "true");
+  tabs.scrollTo({ left: here.offsetLeft - tabs.offsetLeft - 40 });
+}
+const soon = () => { if (!waiting) { waiting = true; requestAnimationFrame(tick); } };
+addEventListener("scroll", soon, { passive: true });
+addEventListener("resize", soon);
+tick();
+
+for (const button of document.querySelectorAll("[data-copy]")) button.addEventListener("click", async () => {
+  const text = button.closest(".prompt").querySelector("pre");
+  try { await navigator.clipboard.writeText(text.textContent); button.textContent = "Copied"; }
+  catch { getSelection().selectAllChildren(text); button.textContent = "Selected"; }
+  setTimeout(() => button.textContent = "Copy", 2000);
+});
+</script>
+</body>
+</html>
