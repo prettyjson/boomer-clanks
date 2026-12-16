@@ -165,13 +165,6 @@ These guardrails are also in the code:
 - There are daily limits on spending, emails, meetings and replies per thread.
 - Agents can edit spreadsheets, but they can't delete files. Saving under a name that's taken creates a new version.
 
-## Where this stands
-
-It's a joke that works, at version 0.1.
-
-- **Tested:** the automated test suite, both scripted demos, the scale runs above, and the full program using the real Claude library against a pretend API.
-- **Not yet tested:** real Claude or a live Microsoft 365 tenant. Both are built against the published documentation, and we don't yet know what a typical job costs. Start with a small job or the dry run, and please open an issue when something breaks. It will be discussed at the next steering committee.
-
-Not affiliated with Microsoft or Anthropic. Consolidated Amalgamated Holdings and its staff are fictional, though you may have worked with them. Made with affection for everyone who has ever kept a company running from a spreadsheet.
+## License
 
 [MIT](LICENSE)
