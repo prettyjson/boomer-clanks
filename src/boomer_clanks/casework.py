@@ -388,7 +388,7 @@ class Casework:
                 for number, row in enumerate(rows, start=1):
                     label = next((v for v, _ in row if v is not None), None)
                     typed = any(isinstance(v, int | float) and not isinstance(v, bool) and not f for v, f in row)
-                    if isinstance(label, str) and re.match(r"(grand |sub)?total\b", label, re.I) and typed:
+                    if isinstance(label, str) and re.match(r"(grand |sub)?total\b|.*\btotals?:?$", label.strip(), re.I) and typed:
                         found.append(f"{title} row {number} ({label}) has a typed-in total instead of a formula")
                 found += [f"{title} column {column}: row{'s' if len(odd) > 1 else ''} {', '.join(map(str, odd[:5]))} "
                           "do not follow the formula the rest of the column uses" for column, odd in documents.odd_ones_out(rows)]

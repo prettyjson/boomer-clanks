@@ -143,6 +143,7 @@ def test_slips_a_small_model_made_on_its_first_day():
     table = tables.Table([str(h) for h in DATA[0]], DATA[1:])
     text = tables.analyze(table, ["Day by month"], [Measure(op="sum", column="C")], [F("B", "=", "a")])
     assert "Day by month | sum of C | rows" in text and "2026-01 | 10 | 1" in text and "2026-03 | 30" in text and "(blank)" in text
+    assert 'put "Day by month" in group_by' in tables.analyze(table, ["Day"], [], [])
     assert "2026 Q1 | 60" in tables.analyze(table, ["day by quarter"], [Measure(op="sum", column="Amount")], [])
     assert forms.SendEmail(to='["Gary"]', subject="Hi", body='["not a list"]').model_dump(include={"to", "body"}) == {
         "to": ["Gary"], "body": '["not a list"]'}

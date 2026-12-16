@@ -54,7 +54,7 @@ Those are estimates from [the benchmark](../README.md#does-it-scale). A real job
 
 | Your computer's memory | Try | Download |
 |---|---|---|
-| 16 GB | `ollama pull qwen3.5` | 6.6 GB |
+| 16 GB | `ollama pull qwen3.5` | 7.6 GB |
 | 32 GB or more | `ollama pull qwen3.8` | 18 GB |
 
 **3. Give it more room.** On most computers Ollama only lets a model see 4,000 tokens at a time, and an agent's job description alone is longer than that. In Ollama's settings, move the context length slider to 64,000. From a terminal, quit Ollama and run this instead:
@@ -72,6 +72,8 @@ If you forget, Boomer Clanks tells you before anybody starts work.
 ```
 
 Agents take turns, because one computer runs one model at a time. Expect it to be slow. They're used to that.
+
+We tried it on a Mac with 16 GB of memory. We asked `qwen3.5` what the sample company spent on catering in Q3, month by month. Linda built the spreadsheet, Gary checked it against the invoices, and the right answer came back nine minutes and 21 AI calls later, for nothing. A model this small takes wrong turns, so look its work over with extra care.
 
 ## LM Studio
 

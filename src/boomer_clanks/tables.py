@@ -289,6 +289,9 @@ def analyze(table: Table, group_by: list[str], measures: list[Measure], filters:
         lines.append(" | ".join(["TOTAL", *[""] * (len(keys) - 1), *map(show, total)]))
     else:
         lines += [f"{name}: {show(value)}" for name, value in zip(names, total, strict=True)]
+    if by_day := next((table.headers[index] for _, index, period in keys
+                       if not period and any(isinstance(row[index], date) for row in chosen.rows)), None):
+        lines.append(f"Note: to group by month, put \"{by_day} by month\" in group_by.")
     for (op, index), count in zip(columns, skipped, strict=True):
         if count:
             lines.append(f"Note: {count} of these rows {'has' if count == 1 else 'have'} no usable number in {table.headers[index]}, left out of the {op}.")

@@ -131,11 +131,12 @@ def test_an_ordinary_email_is_no_way_around_the_check(request_in):
     """The second real job asked Pat to approve it, by email, with every figure in the message."""
     b = request_in
     linda, gary = b.desk("linda"), b.desk("gary")
+    assert "(Q3 Total) has a typed-in total" in sheet(linda, "Typed.xlsx", [["Item", "Cost"], ["Staples", 4.5], ["Q3 Total", 4.5]])
     sheet(linda)
     submit = {"work_request": "WR-001", "message": "The spreadsheet says $84.50."}
     with pytest.raises(ToolError, match="Pat gets the finished work, after a colleague has checked it.*such as"):
         linda.use("submit_work", {**submit, "reviewer": "Pat"})
-    with pytest.raises(ToolError, match="not attached anything.*You made: Supplies.xlsx"):
+    with pytest.raises(ToolError, match="not attached anything.*You made: Typed.xlsx, Supplies.xlsx"):
         linda.use("submit_work", {**submit, "reviewer": "Gary"})
     email = {"to": ["Pat"], "subject": "Supplies", "body": "We spent $84.50, 12% more than in 2025. I looked at 2 files."}
     with pytest.raises(ToolError, match=r"cannot go to a person yet: \$84.50, 12%\. Have"):
