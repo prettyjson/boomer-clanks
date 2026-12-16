@@ -200,8 +200,14 @@ class FakeGraph:
         return Reply(201, own)
 
     def _drive(self, method: str, path: str, data) -> Reply:
-        if path.endswith("/root/children"):
-            return Reply(body={"value": [{"name": n, "file": {}} for n in self.files]})
+        if path.endswith("/children"):
+            folder = path.partition("root:/")[2].removesuffix(":/children")
+            inside = [n.removeprefix(f"{folder}/") for n in self.files if not folder or n.startswith(f"{folder}/")]
+            if folder and not inside:
+                return _error(404, "itemNotFound")
+            files = [{"name": n, "file": {}, "size": len(content), "cTag": str(hash(content))} for n in inside if "/" not in n
+                     for content in [self.files[f"{folder}/{n}".lstrip("/")]]]
+            return Reply(body={"value": files + [{"name": n, "folder": {}} for n in {n.split("/")[0] for n in inside if "/" in n}]})
         name = path.split("root:/", 1)[1].removesuffix(":/content")
         if method == "PUT":
             self.files[name] = data

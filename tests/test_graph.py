@@ -122,3 +122,19 @@ def test_doctor_passes_a_scoped_app_and_fails_one_that_can_read_the_canary(tenan
     assert "Do not go live" in capsys.readouterr().out
     with pytest.raises(ValueError, match="canary"):
         examine(tenant.company, GARY, tenant.m365(read_only=True))
+
+
+def test_the_filing_cabinet_can_live_in_the_library(tenant):
+    from boomer_clanks.records import Records
+
+    tenant.graph.files |= {"Filing Cabinet/HR/Leave & Pay.txt": b"Leave is 20 days.", "Filing Cabinet/top.md": b"Hello",
+                           "ordinary.txt": b"On the S: drive"}
+    office = tenant.m365(read_only=True)
+    cabinet = Records(office.shelf())
+    assert cabinet.names() == ["Filing Cabinet/HR/Leave & Pay.txt", "Filing Cabinet/top.md"] and not cabinet.unreadable
+    assert "20 days" in cabinet.search("leave")[0].text and office.list_files() == ["ordinary.txt"]
+    tenant.graph.files["Filing Cabinet/HR/Leave & Pay.txt"] = b"Leave is 25 days."
+    cabinet.refresh()
+    assert "25 days" in cabinet.search("leave")[0].text
+    tenant.graph.files.clear()
+    assert Records(office.shelf()).names() == []

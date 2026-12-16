@@ -125,5 +125,5 @@ def test_running_without_credentials_says_so_and_spends_nothing(tmp_path, monkey
     monkeypatch.setattr(client, "credentials", None, raising=False)
     monkeypatch.setattr(anthropic, "Anthropic", lambda **_: client)
     with pytest.raises(SystemExit, match="ANTHROPIC_API_KEY"):
-        main(["run", "Compare leasing and buying", "--output", str(tmp_path)])
-    assert "END OF DAY" not in capsys.readouterr().out and not list(tmp_path.iterdir())
+        main(["ask", "Compare leasing and buying", "--output", str(tmp_path)])
+    assert "END OF DAY" not in capsys.readouterr().out and not (tmp_path / "Out-Tray").exists()

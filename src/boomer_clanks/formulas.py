@@ -121,6 +121,17 @@ def single(value) -> Value:
     return value
 
 
+def row_by_row(apply, *values):
+    """Excel's array arithmetic: single values stretch, ranges have to be the same shape."""
+    shapes = {(len(v), len(v[0])) for v in values if isinstance(v, list)}
+    if not shapes:
+        return apply(*values)
+    if len(shapes) > 1:
+        raise FormulaError("#VALUE!")
+    (rows, columns), = shapes
+    return [[apply(*(v[r][c] if isinstance(v, list) else v for v in values)) for c in range(columns)] for r in range(rows)]
+
+
 def flat(value) -> list[Value]:
     return [v for row in value for v in row] if isinstance(value, list) else [value]
 
@@ -265,7 +276,7 @@ def _sumproduct(*areas) -> float:
     columns = [flat(a) for a in areas]
     if len({len(c) for c in columns}) != 1:
         raise FormulaError("#VALUE!")
-    return math.fsum(math.prod(number(v) if isinstance(v, int | float | date) else 0.0 for v in row)
+    return math.fsum(math.prod(number(v) if isinstance(v, int | float | date) and not isinstance(v, bool) else 0.0 for v in row)
                      for row in zip(*columns, strict=True))
 
 
@@ -492,6 +503,8 @@ class _Parser:
         self.sheet = sheet
         self.tokens = tokens
         self.at = 0
+        self.arrays = False
+        """Inside SUMPRODUCT, the one place every version of Excel does arithmetic on whole ranges."""
 
     def parse(self):
         value = self.comparison()
@@ -516,7 +529,11 @@ class _Parser:
     def _binary(self, below, ops: tuple[str, ...], apply):
         left = below()
         while op := self.take(*ops):
-            left = apply(single(left), op, single(below()))
+            right = below()
+            if self.arrays:
+                left = row_by_row(lambda a, b, op=op: apply(a, op, b), left, right)
+            else:
+                left = apply(single(left), op, single(right))
         return left
 
     def comparison(self):
@@ -547,8 +564,8 @@ class _Parser:
 
     def unary(self):
         if op := self.take("-", "+"):
-            value = single(self.unary())
-            return -number(value) if op == "-" else value
+            value = self.unary() if self.arrays else single(self.unary())
+            return row_by_row(lambda v: -number(v), value) if op == "-" else value
         value = self.atom()
         while self.take("%"):
             value = number(single(value)) / 100
@@ -581,14 +598,18 @@ class _Parser:
         self.expect("(")
         if name in LAZY:
             return self._lazy(name)
-        args = []
+        args, outer = [], self.arrays
+        self.arrays = name == "SUMPRODUCT" or (outer and name not in TAKES_RANGES)
         if not self.take(")"):
             while True:
                 value = self.comparison() if self.peek() not in (("op", ","), ("op", ")")) else None
-                args.append(value if name in TAKES_RANGES else single(value))
+                args.append(value if name in TAKES_RANGES or self.arrays else single(value))
                 if self.take(")"):
                     break
                 self.expect(",")
+        self.arrays = outer
+        if outer and name not in TAKES_RANGES:
+            return row_by_row(FUNCTIONS[name], *args)
         return FUNCTIONS[name](*args)
 
     def _skip(self) -> None:
@@ -607,6 +628,8 @@ class _Parser:
         self.expect(")")
 
     def _lazy(self, name: str):
+        if self.arrays:
+            raise Unsupported(f"{name} inside SUMPRODUCT")
         if name == "IFERROR":
             start = self.at
             try:

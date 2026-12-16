@@ -191,7 +191,7 @@ def show(value: Value) -> str:
     if value is None:
         return BLANK
     if isinstance(value, float):
-        return f"{round(value, 6):,}"
+        return f"{round(value, 6):,}".removesuffix(".0")
     if isinstance(value, int) and not isinstance(value, bool) and abs(value) >= 10_000:
         return f"{value:,}"
     return str(value)
@@ -254,7 +254,7 @@ def analyze(table: Table, group_by: list[str], measures: list[Measure], filters:
         lines += [f"{name}: {show(value)}" for name, value in zip(names, total, strict=True)]
     for (op, index), count in zip(columns, skipped, strict=True):
         if count:
-            lines.append(f"Note: {count} of these rows have no usable number in {table.headers[index]} and are left out of the {op}.")
+            lines.append(f"Note: {count} of these rows {'has' if count == 1 else 'have'} no usable number in {table.headers[index]}, left out of the {op}.")
     return "\n".join([*lines, *(f"Note: {n}" for n in table.notes)])
 
 

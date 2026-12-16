@@ -10,13 +10,15 @@ from pathlib import Path
 
 
 class Ledger:
-    def __init__(self, path: Path | None = None, echo=None) -> None:
+    def __init__(self, path: Path | None = None, echo=None, resume: bool = False) -> None:
         self.entries: list[dict] = []
         self._path = path
         self._echo = echo
         self._lock = threading.Lock()
         if path:
             path.parent.mkdir(parents=True, exist_ok=True)
+            if resume and path.exists():
+                self.entries = [json.loads(line) for line in path.read_text().splitlines()]
 
     def record(self, at: datetime, kind: str, who: str, **details) -> None:
         entry = {"at": at.isoformat(), "kind": kind, "who": who, **details}

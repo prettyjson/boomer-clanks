@@ -9,3 +9,4 @@ dist/
 office-output/
 bench-results/
 .boomer/
+/my-office/

@@ -7,11 +7,13 @@ import os
 import sys
 import threading
 import webbrowser
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time
 from pathlib import Path
 
 from . import __version__
 from .brains import ClaudeBrain, ScriptedBrain
+from .building import Building, weekday
+from .casework import new_text
 from .config import COMPANIES, Company, load_company
 from .costs import Meter
 from .ledger import Ledger
@@ -19,16 +21,9 @@ from .office.simulated import SimulatedOffice
 from .pace import SimulatedClock, WallClock
 from .records import FolderShelf, Records
 from .workday import State, Workday
+from .worklog import WorkLog
 
 OUTPUT = Path("office-output")
-
-
-def weekday(company: Company, day: date | None = None) -> datetime:
-    """That day or today, or the next day anybody would be at work."""
-    day = day or datetime.now(company.tz).date()
-    while day.weekday() > 4:
-        day += timedelta(days=1)
-    return datetime.combine(day, company.opens, company.tz)
 
 
 def narrator(company: Company):
@@ -129,48 +124,99 @@ def human_mail(company, office, ledger, clock, *, to: list[str], subject: str, b
                   body=body, attachments=[], importance="normal")
 
 
-def cmd_run(args) -> None:
+def staff(args) -> Company:
+    """The company on the command line, with any changes made there."""
     company = load_company(args.company)
+    if args.knowledge:
+        # The shipped company's story does not apply to somebody else's files.
+        company.knowledge, company.about = Path(args.knowledge).expanduser().resolve(), ""
     if args.budget:
         company.limits.daily_budget_usd = args.budget
     args.workers = args.workers or max(32, len(company.agents) // 4)
-    if args.office == "m365":
-        return run_m365(args, company)
-    if not args.task:
-        raise SystemExit('give them something to do: boomer run "Compare these three options and recommend one"')
-    clock = SimulatedClock(weekday(company))
-    office = SimulatedOffice(clock.now)
-    ledger = Ledger(echo=narrator(company))
-    meter = Meter(company)
-    day = Workday(company, office, ClaudeBrain(company, meter), ledger, clock, meter, args.workers)
-    boss = company.find(args.to) if args.to else next(a for a in company.agents if not a.reports_to)
-    if boss is None:
-        raise SystemExit(f"nobody called {args.to} works here")
-    human_mail(company, office, ledger, clock, **{"from": company.owner.id}, to=[boss.id],
-               subject=args.task.splitlines()[0][:80], body=args.task)
-    print(f"{company.name}, simulated office. Budget ${company.limits.daily_budget_usd:.2f}.\n")
+    return company
+
+
+def cabinet_report(records: Records) -> str:
+    if not records.shelf:
+        return "No company files. Point them at a folder with --knowledge."
+    skipped = "".join(f"\n  Could not read {name}: {why}" for name, why in sorted(records.unreadable.items()))
+    return f"The filing cabinet has {len(records.names())} files in it.{skipped}"
+
+
+def cmd_ask(args) -> None:
+    company = staff(args)
+    folder = Path(args.output)
+    building = Building(company, folder, echo=narrator(company), workers=args.workers)
+    if not args.task and not building.busy:
+        raise SystemExit('give them something to do: boomer ask "Compare these three options and recommend one"')
+    if args.task:
+        files = [(Path(f).name, Path(f).expanduser().read_bytes()) for f in args.attach]
+        building.send(args.task, args.subject, files, args.reply, args.to)
+    before = {m.id for m in building.office.mail[company.owner.email].values()}
+    print(f"{company.name}, simulated office. Budget ${company.limits.daily_budget_usd:.2f}. {cabinet_report(building.cabinet)}\n")
     try:
-        day.run_simulated_day()
-    finally:
-        if meter.calls:
-            finish(args, company, office, ledger, meter, "Simulated office, agents by Claude.")
+        building.work(args.days)
+    except KeyboardInterrupt:
+        print("\nEveryone is going home. Run `boomer ask` again, without a question, to carry on.")
+    for email in building.office.mail[company.owner.email].values():
+        if email.id not in before:
+            print(f"\n{'-' * 72}\nFrom: {building.company.find(email.sender).name}\nSubject: {email.subject}\n\n{new_text(email.body)}")
+    print_scoreboard(building.ledger, building.meter)
+    print()
+    for item in building.log.requests():
+        if item.status == "closed" and item.files:
+            print(f"  {item.id}: delivered. Files: {building.out_tray(item)}")
+        elif item.status in ("waiting", "stuck"):
+            why = "they have a question for you" if item.status == "waiting" else "stalled"
+            print(f"  {item.id}: {why}. Answer with: boomer ask --reply {item.id} \"...\"")
+        elif item.live:
+            print(f"  {item.id}: not finished. Run `boomer ask` without a question to carry on.")
+    page = folder / "office.html"
+    page.write_text(building.replay())
+    print(f"  Watch it back: {page}")
+    if args.open:
+        webbrowser.open(page.resolve().as_uri())
 
 
-def run_m365(args, company: Company) -> None:
+def cmd_inbox(args) -> None:
+    from .inbox import Inbox, serve
+
+    company = staff(args)
+    building = Building(company, Path(args.output), workers=args.workers)
+    inbox = Inbox(building, args.days)
+    server = serve(inbox, args.port)
+    address = f"http://127.0.0.1:{server.server_address[1]}"
+    print(f"{company.name} is open. {cabinet_report(building.cabinet)}\nYour inbox: {address}\n"
+          f"Budget ${company.limits.daily_budget_usd:.2f}. Ctrl-C sends everyone home.")
+    inbox.start()
+    if not args.no_open:
+        webbrowser.open(address)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nSaving. Everyone finishes what they are holding first.")
+        inbox.close()
+
+
+def cmd_run(args) -> None:
     from .office.graph import DryRunOffice, GraphOffice
 
+    company = staff(args)
     clock = WallClock(company.tz)
     folder = Path(".boomer")
-    office = GraphOffice.from_environment(company.tz, read_only=not args.live)
+    real = office = GraphOffice.from_environment(company.tz, read_only=not args.live)
     if not args.live:
-        office = DryRunOffice(office, clock.now, {a.email for a in company.agents})
+        office = DryRunOffice(real, clock.now, {a.email for a in company.agents})
         print("DRY RUN: reading the real tenant, writing nothing to it. Add --live when you are ready.")
-    state = State(folder / ("state.json" if args.live else "dry-run-state.json"))
+    name = "" if args.live else "dry-run-"
+    state, log = State(folder / f"{name}state.json"), WorkLog(folder / f"{name}worklog.json")
     ledger = Ledger(folder / "ledger.jsonl", echo=narrator(company))
     meter = Meter(company)
-    day = Workday(company, office, ClaudeBrain(company, meter), ledger, clock, meter, args.workers, state)
+    cabinet = Records(FolderShelf(company.knowledge) if company.knowledge else real.shelf())
+    day = Workday(company, office, ClaudeBrain(company, meter), ledger, clock, meter, args.workers, state, log=log, cabinet=cabinet)
     print(f"{company.name} is open {company.opens:%H:%M} to {company.closes:%H:%M}. "
-          f"Budget ${company.limits.daily_budget_usd:.2f} a day. Ctrl-C sends everyone home.")
+          f"Budget ${company.limits.daily_budget_usd:.2f} a day. {cabinet_report(cabinet)}\n"
+          f"Send work to {company.intake.name} <{company.intake.email}>. Ctrl-C sends everyone home.")
     leaving = threading.Event()
     try:
         day.run_forever(sleep=leaving.wait)
@@ -218,20 +264,34 @@ def main(argv: list[str] | None = None) -> None:
     demo.add_argument("story", nargs="?", choices=["report", "stapler"], default="report",
                       help="a compliance report, or a stapler (default: report)")
     demo.set_defaults(run=cmd_demo)
-    run = commands.add_parser("run", help="run the agents with Claude")
-    run.add_argument("task", nargs="?", help="what you would email the boss (simulated office only)")
-    run.add_argument("--office", choices=["simulated", "m365"], default="simulated")
-    run.add_argument("--live", action="store_true", help="m365 only: actually send, schedule and save")
-    run.add_argument("--to", help="who gets the task (default: whoever is at the top)")
-    run.add_argument("--budget", type=float, help="override the daily budget in USD")
-    run.add_argument("--workers", type=int, help="how many agents can be busy at once (default: a quarter, at least 32)")
+    inbox = commands.add_parser("inbox", help="give them work from a web page on this computer (needs Claude)")
+    inbox.add_argument("--port", type=int, default=8365)
+    inbox.add_argument("--no-open", action="store_true", help="do not open a browser")
+    inbox.set_defaults(run=cmd_inbox)
+    ask = commands.add_parser("ask", help="give them work from the command line (needs Claude)")
+    ask.add_argument("task", nargs="?", help="what you would write in the email. Leave it out to carry on with open work")
+    ask.add_argument("--subject", default="")
+    ask.add_argument("--attach", nargs="+", default=[], metavar="FILE")
+    ask.add_argument("--reply", metavar="WR-001", help="answer a question, or follow up on an earlier request")
+    ask.add_argument("--to", help="who gets it (default: the front desk)")
+    ask.add_argument("--open", action="store_true", help="open the replay in a browser")
+    ask.set_defaults(run=cmd_ask)
+    run = commands.add_parser("run", help="open the office in Microsoft 365 (a dry run, unless --live)")
+    run.add_argument("--live", action="store_true", help="actually send, schedule and save")
     run.set_defaults(run=cmd_run)
+    for command in (inbox, ask, run):
+        command.add_argument("--knowledge", metavar="FOLDER", help="a folder of company documents they can look things up in")
+        command.add_argument("--budget", type=float, help="the most to spend on Claude, in USD")
+        command.add_argument("--workers", type=int, help="how many agents can be busy at once (default: a quarter, at least 32)")
+    for command in (inbox, ask):
+        command.add_argument("--days", type=int, default=5, help="office days before they stop (default: 5)")
+        command.add_argument("--output", default="my-office", help="where the office is kept between visits (default: my-office/)")
     org = commands.add_parser("org", help="print the org chart")
     org.set_defaults(run=cmd_org)
     doctor = commands.add_parser("doctor", help="check a Microsoft 365 setup before going live")
     doctor.add_argument("--canary", required=True, help="a mailbox the app must NOT be able to open")
     doctor.set_defaults(run=cmd_doctor)
-    for command in (run, org, doctor):
+    for command in (inbox, ask, run, org, doctor):
         command.add_argument("--company", default=os.environ.get("BOOMER_COMPANY", "consolidated"),
                              help="a shipped company or a path to your own YAML")
     bench = commands.add_parser("bench", help="scale test with modelled costs (no API key)")
@@ -239,9 +299,8 @@ def main(argv: list[str] | None = None) -> None:
     bench.add_argument("--watch", type=int, metavar="N", help="instead, run N agents once and save the replay")
     bench.add_argument("--output", default="bench-results")
     bench.set_defaults(run=cmd_bench)
-    for command in (demo, run):
-        command.add_argument("--output", default=str(OUTPUT))
-        command.add_argument("--open", action="store_true", help="open the replay in a browser")
+    demo.add_argument("--output", default=str(OUTPUT))
+    demo.add_argument("--open", action="store_true", help="open the replay in a browser")
 
     args = parser.parse_args(argv)
     try:

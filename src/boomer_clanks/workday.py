@@ -84,6 +84,7 @@ class Workday:
         self.budget_renews = True
         """Each morning. Not when a simulated week is really one afternoon of spending."""
         self._attempts: Counter[str] = Counter()
+        self._cabinet_checked: datetime | None = None
 
     def desk(self, agent: Agent) -> Desk:
         return Desk(agent, self.company, self.office, self.ledger, self.rules, self.pacer, self.clock.now,
@@ -95,11 +96,22 @@ class Workday:
         today = self.clock.now().date()
         if self.state.day != today.isoformat():
             self.state.day, self.state.done = today.isoformat(), set()
-            self.cabinet.refresh()
             if self.budget_renews:
                 self.frozen = False
                 self.meter.reset()
+        self._tidy_cabinet()
         list(pool.map(lambda a: self._block_rituals(a, today), self.company.agents))
+
+    def _tidy_cabinet(self) -> None:
+        """Notice new and changed documents, once an hour."""
+        now = self.clock.now()
+        if self._cabinet_checked and now - self._cabinet_checked < timedelta(hours=1):
+            return
+        self._cabinet_checked = now
+        try:
+            self.cabinet.refresh()
+        except OfficeError as error:
+            self.ledger.record(now, "problem", "building", error=f"filing cabinet: {error}")
 
     def _block_rituals(self, agent: Agent, today: date) -> None:
         if not agent.rituals or not self.state.claim(f"rituals:{agent.id}"):
@@ -161,7 +173,7 @@ class Workday:
         self.budget_renews = False
         worked: set[date] = set()
         with ThreadPoolExecutor(self.workers) as pool:
-            while not self.frozen and (self.log.active() or self._unopened()):
+            while not self.frozen and (self.log.active() or self.unopened()):
                 now = self.clock.now()
                 if now.weekday() > 4 or now.time() >= self.company.closes:
                     tomorrow = now.date() + timedelta(days=1)
@@ -179,7 +191,7 @@ class Workday:
                     on_tick(self)
                 self.clock.advance(self.company.tick_minutes)
 
-    def _unopened(self) -> bool:
+    def unopened(self) -> bool:
         """Whether a person's email is still waiting for its first reader."""
         return any((person := self.company.find(m.sender)) and not self.company.is_agent(person)
                    for a in self.company.agents for m in self.office.unread(a.email))

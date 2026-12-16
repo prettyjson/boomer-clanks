@@ -26,6 +26,7 @@ class SimulatedOffice(Office):
         self.files: dict[str, bytes] = {}
         self._names: set[str] = set()
         self._blobs: dict[tuple[str, str], bytes] = {}
+        self._on_disk: dict[Path, bytes] = {}
 
     def _id(self, kind: str) -> str:
         return f"{self._prefix}{kind}{next(self._ids)}"
@@ -129,29 +130,33 @@ class SimulatedOffice(Office):
             self.files[name] = content
             self._names.add(name.lower())
 
-    # Persistence, so `boomer assign` and `boomer run` can share an office
+    # On disk, so the office is still there tomorrow
 
     def save(self, folder: Path) -> None:
-        drive = folder / "S-Drive"
-        drive.mkdir(parents=True, exist_ok=True)
+        drive, records = folder / "S-Drive", folder / "records"
+        blobs = records / "attachments"
+        for place in (drive, blobs):
+            place.mkdir(parents=True, exist_ok=True)
         with self._lock:
-            for name, content in self.files.items():
-                (drive / name).write_bytes(content)
-            blobs = folder / "attachments"
-            blobs.mkdir(exist_ok=True)
-            for (message_id, name), content in self._blobs.items():
-                (blobs / f"{message_id}__{name}").write_bytes(content)
-            (folder / "office.json").write_text(json.dumps({
+            wanted = {drive / name: content for name, content in self.files.items()}
+            wanted |= {blobs / f"{message_id}__{name}": content for (message_id, name), content in self._blobs.items()}
+            for path, content in wanted.items():
+                if self._on_disk.get(path) is not content:
+                    path.write_bytes(content)
+                    self._on_disk[path] = content
+            scratch = records / "office.tmp"
+            scratch.write_text(json.dumps({
                 "next_id": next(self._ids),
                 "mail": {u: [asdict(m) for m in box.values()] for u, box in self.mail.items()},
                 "sent": {u: [asdict(m) for m in box] for u, box in self.sent.items()},
                 "calendar": {u: [asdict(e) for e in box.values()] for u, box in self.calendar.items()},
             }, default=lambda d: d.isoformat(), indent=1))
+            scratch.replace(records / "office.json")
 
     @classmethod
     def load(cls, folder: Path, now: Callable[[], datetime]) -> SimulatedOffice:
         office = cls(now)
-        path = folder / "office.json"
+        path = folder / "records" / "office.json"
         if not path.exists():
             return office
         data = json.loads(path.read_text())
@@ -168,7 +173,7 @@ class SimulatedOffice(Office):
             office.calendar[user] = {e["id"]: Event(**dates(e, "start", "end")) for e in box}
         for path in (folder / "S-Drive").glob("*"):
             office.write_file(path.name, path.read_bytes())
-        for path in (folder / "attachments").glob("*__*"):
+        for path in (folder / "records" / "attachments").glob("*__*"):
             message_id, name = path.name.split("__", 1)
             office._blobs[message_id, name] = path.read_bytes()
         return office

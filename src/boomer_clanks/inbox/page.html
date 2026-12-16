@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inbox</title>
+<style>
+:root { --face:#d6d2c8; --light:#fff; --shade:#8b877c; --dark:#45433d; --ink:#111; --navy:#12306b; --sky:#8fb4dd; --paper:#fff; --teal:#2f7f7b; --row:#e9eef7; --soft:#55534c; --red:#b3261e; --green:#1d6b3a; }
+* { box-sizing:border-box; }
+html,body { height:100%; margin:0; }
+body { background:var(--teal); color:var(--ink); font:14px/1.5 Tahoma,Verdana,"DejaVu Sans",sans-serif; display:flex; }
+button,input,textarea { font:inherit; color:inherit; }
+.out { background:var(--face); border:1px solid; border-color:var(--light) var(--dark) var(--dark) var(--light); box-shadow:inset -1px -1px 0 var(--shade); }
+.in { background:var(--paper); border:1px solid; border-color:var(--shade) var(--light) var(--light) var(--shade); box-shadow:inset 1px 1px 0 var(--dark); }
+.btn { background:var(--face); border:1px solid; border-color:var(--light) var(--dark) var(--dark) var(--light); box-shadow:inset -1px -1px 0 var(--shade); padding:5px 14px; cursor:pointer; }
+.btn:active { border-color:var(--dark) var(--light) var(--light) var(--dark); }
+.btn.main { font-weight:700; }
+.btn:disabled { color:var(--shade); cursor:default; }
+:focus-visible { outline:2px solid var(--navy); outline-offset:1px; }
+#window { flex:1; min-width:0; margin:10px; display:flex; flex-direction:column; padding:3px; }
+#titlebar { background:linear-gradient(90deg,var(--navy),var(--sky)); color:#fff; font-weight:700; padding:5px 8px; }
+main { flex:1; min-height:0; display:flex; gap:6px; padding:6px; }
+#left { width:290px; flex:none; display:flex; flex-direction:column; gap:6px; }
+#new { padding:8px; }
+#list { flex:1; overflow:auto; }
+#list button { display:block; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid #e4e1d8; padding:8px 10px; cursor:pointer; }
+#list button:hover { background:var(--row); }
+#list button[aria-current=true] { background:var(--navy); color:#fff; }
+#list b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#list small { color:var(--soft); } #list [aria-current=true] small { color:#dbe6f6; }
+#list .you { color:var(--red); font-weight:700; } #list [aria-current=true] .you { color:#ffd0cb; }
+#right { flex:1; min-width:0; display:flex; flex-direction:column; }
+#read { flex:1; overflow:auto; padding:18px 22px; }
+#read h1 { font-size:20px; line-height:1.3; margin:0 0 4px; text-wrap:balance; }
+#read .sub { color:var(--soft); margin:0 0 18px; }
+.mail { max-width:74ch; border:1px solid #cfcbbf; margin:0 0 14px; background:#fff; }
+.mail.mine { background:#f6f4ee; }
+.mail header { padding:8px 14px; border-bottom:1px solid #cfcbbf; display:flex; justify-content:space-between; gap:12px; }
+.mail header span:last-child { color:var(--soft); white-space:nowrap; }
+.mail .body { padding:12px 14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.mail .files { padding:0 14px 14px; display:flex; gap:8px; flex-wrap:wrap; }
+#trail { max-width:74ch; margin:22px 0 0; border-collapse:collapse; width:100%; background:#e9c98f; border:1px solid #b08d4f; }
+#trail caption { text-align:left; font-weight:700; padding:0 0 6px; }
+#trail td { border:1px solid #b08d4f; padding:6px 10px; vertical-align:top; overflow-wrap:anywhere; }
+#trail td:first-child { white-space:nowrap; width:1%; font-variant-numeric:tabular-nums; }
+#trail .stamp { display:inline-block; border:2px solid; padding:0 6px; font-weight:700; transform:rotate(-2deg); margin-right:6px; text-transform:uppercase; font-size:12px; }
+.returned { color:var(--red); } .approved,.delivered { color:var(--green); }
+form { max-width:74ch; display:flex; flex-direction:column; gap:10px; }
+form label { font-weight:700; } form small { color:var(--soft); }
+form input[type=text],form textarea { width:100%; padding:8px 10px; } form textarea { min-height:170px; resize:vertical; }
+#reply { padding:10px 22px 14px; border-top:1px solid #cfcbbf; } #reply textarea { min-height:64px; }
+.line { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+#status { padding:5px 10px; display:flex; gap:18px; justify-content:space-between; align-items:center; }
+#status span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #money { font-variant-numeric:tabular-nums; }
+#trouble { color:var(--red); font-weight:700; padding:6px 10px; } #trouble:empty { display:none; }
+[hidden] { display:none !important; }
+@media (max-width:760px) { body { height:auto; } #window { margin:4px; } main { flex-direction:column; } #left { width:auto; } #list { max-height:200px; } #status { flex-wrap:wrap; } }
+</style>
+</head>
+<body>
+<div id="window" class="out">
+  <div id="titlebar"></div>
+  <main>
+    <div id="left">
+      <div id="new" class="out"><button class="btn main" id="compose">New request</button> <button class="btn" id="replay">Watch them work</button></div>
+      <nav id="list" class="in" aria-label="Your requests"></nav>
+    </div>
+    <div id="right" class="in">
+      <div id="read"></div>
+      <form id="reply" class="out" hidden>
+        <label for="answer">Reply</label>
+        <textarea id="answer" class="in"></textarea>
+        <div class="line"><button class="btn main">Send</button><input type="file" id="more" multiple aria-label="Attach files to the reply"></div>
+      </form>
+    </div>
+  </main>
+  <div id="trouble" role="alert"></div>
+  <div id="status" class="out"><span id="doing"></span><span id="money"></span></div>
+</div>
+<script id="settings" type="application/json">__SETTINGS__</script>
+<script>
+"use strict";
+const S = JSON.parse(document.getElementById("settings").textContent);
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const call = async (path, options = {}) => {
+  const r = await fetch(path, { ...options, headers: { "X-Inbox-Key": S.key } });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? "the office did not answer");
+  return r;
+};
+const front = S.front.split(" ")[0];
+$("titlebar").textContent = `${S.company}${S.motto ? ` - "${S.motto}"` : ""}`;
+let state = { requests: [], waiting: [], latest: [] }, open = null, drawn = "";
+
+async function download(mail, name) {
+  const blob = await (await call(`/file?message=${encodeURIComponent(mail)}&name=${encodeURIComponent(name)}`)).blob();
+  const a = el("a", { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+}
+const fail = error => { $("trouble").textContent = `That did not work: ${error.message}.`; };
+const packed = input => Promise.all([...input.files].map(async f => {
+  const bytes = new Uint8Array(await f.arrayBuffer()); let text = "";
+  for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return { name: f.name, data: btoa(text) };
+}));
+async function send(form, email, files) {
+  const button = form.querySelector("button"); button.disabled = true;
+  try { await call("/send", { method: "POST", body: JSON.stringify({ ...email, files: await packed(files) }) }); form.reset(); await refresh(); return true; }
+  catch (error) { fail(error); return false; } finally { button.disabled = false; }
+}
+
+function composer() {
+  const subject = el("input", { type: "text", id: "subject", className: "in", maxLength: 90 }), body = el("textarea", { id: "body", className: "in", required: true }), files = el("input", { type: "file", id: "attach", multiple: true });
+  const form = el("form", {}, el("label", { htmlFor: "subject", textContent: "Subject" }), subject, el("label", { htmlFor: "body", textContent: `What do you need, ${S.me.split(" ")[0]}?` }), body,
+    el("small", { textContent: "Say what it is for and when you need it. Attach anything they will need. Excel, Word, PowerPoint, PDF, CSV and text files are fine." }), files,
+    el("div", { className: "line" }, el("button", { className: "btn main", textContent: `Send to ${front}` })));
+  form.onsubmit = async e => { e.preventDefault(); if (await send(form, { subject: subject.value, body: body.value }, files)) { open = "waiting"; draw(true); } };
+  return form;
+}
+function draw(force) {
+  const request = state.requests.find(r => r.id === open) ?? null, now = JSON.stringify([open, request, open === "waiting" && state.waiting]);
+  $("list").replaceChildren(...state.waiting.map(m => row("waiting", m.subject, "Sent", false)), ...state.requests.map(r => row(r.id, r.title, r.status, r.state === "waiting" || r.state === "stuck")));
+  if (!$("list").children.length) $("list").append(el("p", { style: "padding:0 12px; color:var(--soft)", textContent: "No requests yet." }));
+  if (now === drawn && !force) return;
+  drawn = now; $("reply").hidden = !request;
+  if (open === null) return $("read").replaceChildren(el("h1", { textContent: "New request" }), el("p", { className: "sub", textContent: S.files ? `The office can look things up in ${S.files} company file${S.files === 1 ? "" : "s"}.` : "The office has no company files to look things up in. Add a folder with --knowledge." }), composer());
+  if (!request) return $("read").replaceChildren(el("h1", { textContent: state.waiting[0]?.subject ?? "Sent" }), el("p", { className: "sub", textContent: `It is in ${front}'s inbox. ${front} opens email after about ten minutes of office time.` }));
+  const place = $("read").scrollTop;
+  $("read").replaceChildren(el("h1", { textContent: request.title }), el("p", { className: "sub", textContent: `${request.id}. ${request.status}.` }),
+    ...request.mail.map(m => el("article", { className: `mail${m.mine ? " mine" : ""}` }, el("header", {}, el("b", { textContent: m.from }), el("span", { textContent: m.at })), el("div", { className: "body", textContent: m.body }),
+      ...(m.files.length ? [el("div", { className: "files" }, ...m.files.map(name => m.mine ? el("span", { textContent: `Attached: ${name}` }) : el("button", { className: "btn", textContent: `Download ${name}`, onclick: () => download(m.id, name).catch(fail) })))] : []))),
+    ...(request.trail.length ? [el("table", { id: "trail" }, el("caption", { textContent: "Inter-office routing slip" }), el("tbody", {}, ...request.trail.map(t => el("tr", {}, el("td", { textContent: t.at }), el("td", {}, ...(t.kind ? [el("span", { className: `stamp ${t.kind}`, textContent: t.kind })] : []), t.text)))))] : []));
+  $("read").scrollTop = place;
+}
+function row(id, title, status, needsYou) {
+  const b = el("button", { onclick: () => { open = id; draw(); $("read").scrollTop = 0; } }, el("b", { textContent: title }), el("small", { className: needsYou ? "you" : "", textContent: id === "waiting" ? status : `${id}, ${status}` }));
+  b.setAttribute("aria-current", open === id); return b;
+}
+$("compose").onclick = () => { open = null; draw(true); $("subject").focus(); };
+$("replay").onclick = async () => { const tab = window.open(); try { tab.location = URL.createObjectURL(new Blob([await (await call("/replay")).text()], { type: "text/html" })); } catch (error) { tab?.close(); fail(error); } };
+$("reply").onsubmit = e => { e.preventDefault(); send($("reply"), { body: $("answer").value, about: open }, $("more")); };
+
+async function refresh() {
+  const before = new Set(state.requests.map(r => r.id)); state = await (await call("/state")).json();
+  if (open === "waiting" && !state.waiting.length) open = state.requests.find(r => !before.has(r.id))?.id ?? state.requests[0]?.id ?? null;
+  $("trouble").textContent = state.trouble;
+  $("doing").textContent = `${state.now} at the office. ${state.working ? state.latest.at(-1) ?? "Somebody is reading your email." : "Everyone is caught up."}`;
+  $("money").textContent = `Claude so far: $${state.spent.toFixed(2)} of $${state.budget.toFixed(2)}`;
+  draw();
+}
+(async function poll() { try { await refresh(); } catch (error) { fail(error); } setTimeout(poll, state.working ? 1500 : 4000); })();
+</script>
+</body>
+</html>

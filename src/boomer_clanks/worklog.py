@@ -165,10 +165,11 @@ class WorkLog:
             self.changed = True
             return item, True
 
-    def replied(self, item: Item, now: datetime) -> bool:
+    def replied(self, item: Item, text: str, now: datetime) -> bool:
         """The person wrote back. True when that reopened something."""
         with self.lock:
             request = self.root(item)
+            request.detail += f"\n\n{text}"
             reopened = not request.live
             if reopened:
                 request.status, request.approved = "open", False

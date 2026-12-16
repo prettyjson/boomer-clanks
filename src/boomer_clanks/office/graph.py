@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 import msal
 import requests
 
+from ..records import CABINET
 from .base import Email, Event, Office, OfficeError
 from .simulated import SimulatedOffice
 
@@ -272,6 +273,44 @@ class GraphOffice(Office):
     def write_file(self, name, content):
         self.client.call("PUT", f"{self.drive}/root:/{quote(name)}:/content", data=content,
                          headers={"Content-Type": "application/octet-stream"})
+
+    def shelf(self) -> GraphShelf:
+        return GraphShelf(self.client, f"{self.drive}/root:/{quote(CABINET.rstrip('/'))}")
+
+
+class GraphShelf:
+    """The "Filing Cabinet" folder in the library, subfolders and all. Read, never written."""
+
+    def __init__(self, client: GraphClient, root: str) -> None:
+        self.client = client
+        self.root = root
+        self._sizes: dict[str, int] = {}
+
+    def versions(self):
+        found: dict[str, str] = {}
+        folders = [""]
+        while folders:
+            folder = folders.pop()
+            path = self.root + "".join(f"/{quote(part)}" for part in folder.split("/") if part)
+            try:
+                items = self.client.pages(f"{path}:/children", params={"$select": "name,file,folder,size,cTag", "$top": "200"})
+            except GraphError as error:
+                if error.status == 404 and not folder:
+                    return {}  # No filing cabinet in this library.
+                raise
+            for item in items:
+                name = f"{folder}/{item['name']}".lstrip("/")
+                if "folder" in item:
+                    folders.append(name)
+                elif "file" in item:
+                    found[name], self._sizes[name] = item.get("cTag", ""), item.get("size", 0)
+        return found
+
+    def fetch(self, name):
+        if self._sizes.get(name, 0) > MAX_FILE:
+            raise OfficeError("too large to open")
+        path = "".join(f"/{quote(part)}" for part in name.split("/"))
+        return self.client.call("GET", f"{self.root}{path}:/content").content
 
 
 class DryRunOffice(Office):

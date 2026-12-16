@@ -42,6 +42,12 @@ def check_filename(name: str, extension: str) -> str:
     return name
 
 
+def tidy_filename(name: str) -> str:
+    """A name from somebody else's computer, made safe for ours."""
+    stem, dot, extension = re.sub(r'[\\/:*?"<>|\x00-\x1f\s]+', " ", name).strip(" .").rpartition(".")
+    return f"{stem[:100].strip(' .') or 'Attachment'}{dot}{extension}"
+
+
 def next_version(name: str, taken: Callable[[str], bool]) -> str:
     """`Budget.xlsx` becomes `Budget_v2.xlsx`, then `Budget_v3_FINAL.xlsx`, and so on forever."""
     if not taken(name):

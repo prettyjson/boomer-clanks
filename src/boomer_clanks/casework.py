@@ -15,7 +15,18 @@ from .worklog import Item
 if TYPE_CHECKING:
     from .desk import Desk
 
+QUOTED = re.compile(r"\n\s*(From: .*\n\s*(Sent|Date): |-+ ?Original Message ?-+|_{10,}|On .{5,80} wrote:)", re.I)
 SAVEABLE = (".xlsx", ".docx", ".csv", ".txt", ".md", ".pdf", ".pptx")
+
+
+def new_text(body: str) -> str:
+    """An email without the older ones quoted underneath."""
+    return QUOTED.split("\n" + body, maxsplit=1)[0].strip()
+
+
+def _middle_out(text: str, limit: int = 6000) -> str:
+    """How it started and how it stands."""
+    return text if len(text) <= limit else f"{text[:limit // 2]}\n[...]\n{text[-limit // 2:]}"
 
 
 class Casework:
@@ -243,7 +254,7 @@ class Casework:
             item = self.log.root(item)
             if item.given_by != person.id:
                 return item  # Somebody else wrote in about it. The owner still owns it.
-            self.log.replied(item, self.now())
+            self.log.replied(item, f"{person.name} wrote on {email.sent:%B %d at %H:%M}:\n{new_text(email.body)}", self.now())
         else:
             first = next((a for address in email.to if (a := self.company.agents_by_email.get(address.lower()))), self.agent)
             item, new = self.log.open(person.id, first.id, email.subject, email.body, email.id, email.sent)
@@ -253,11 +264,16 @@ class Casework:
                 self.ledger.record(self.now(), "request", person.id, item=item.id, title=item.title, to=item.owner)
         if item.owner == self.agent.id:
             for name in email.attachments:
-                if name.lower().endswith(SAVEABLE) and name not in item.attached:
+                try:
+                    if not name.lower().endswith(SAVEABLE):
+                        raise ToolError("not a kind of file we can open")
                     content = self.office.fetch_attachment(self.agent.email, email.id, name)
-                    saved = self._store(name, content)
-                    self.log.wrote(content, saved, person.id, [])
-                    item.attached.append(saved)
+                    saved = self._store(documents.tidy_filename(name), content)
+                except (OfficeError, ToolError, ValueError) as error:
+                    item.detail += f"\n\n(The attachment {name} could not be saved: {error}. Tell {person.name} if it matters.)"
+                    continue
+                self.log.wrote(content, saved, person.id, [])
+                item.attached.append(saved)
         return item
 
     def plate(self: Desk) -> str:
@@ -273,9 +289,9 @@ class Casework:
                 continue
             if item.status == "in review":
                 parts.append(f"{head}: {self._who(item.owner)} sent this for YOU TO CHECK. Files: {', '.join(item.files) or 'none'}.\n"
-                             f"What was asked for: {item.detail[:3000]}")
+                             f"What was asked for: {_middle_out(item.detail, 3000)}")
                 continue
-            lines = [f"{head}: YOURS TO DO, from {self._who(item.given_by)}.", f"What was asked for: {item.detail[:6000]}"]
+            lines = [f"{head}: YOURS TO DO, from {self._who(item.given_by)}.", f"What was asked for: {_middle_out(item.detail)}"]
             if item.attached:
                 lines.append(f"Files that came with it: {', '.join(item.attached)}")
             if item.status == "returned":
