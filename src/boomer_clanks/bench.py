@@ -135,7 +135,7 @@ class PlaybookClaude:
         mine = re.search(r"^(WR-\S+) .*YOURS TO DO(.*)", plate, re.M | re.S)
         if not mine:
             return []
-        if ready := re.search(r"It is ready to deliver\. Files: (.*)$", mine[2], re.M):
+        if ready := re.search(r"It is ready to deliver\b.* Files: (.*)$", mine[2], re.M):
             return self._deliver(me, mine[1], ready[1].split(", "))
         with self._lock:
             files = self._received.get(me.id)

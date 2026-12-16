@@ -9,7 +9,7 @@ from datetime import date
 import pytest
 from openpyxl import Workbook
 
-from boomer_clanks import bench, cli, documents, prompts, tables
+from boomer_clanks import bench, cli, documents, forms, prompts, tables
 from boomer_clanks.brains import ScriptedBrain
 from boomer_clanks.config import COMPANIES
 from boomer_clanks.forms import tool_definitions
@@ -46,6 +46,9 @@ def test_a_pivot_table_adds_up_and_owns_up():
     assert "duplicate" in text and "1 " in text.partition("TOTAL")[2]
     text = tables.analyze(tables.without_duplicates(table), [], [Measure(op="sum", column="Amount")], [F("Kind", "=", "a")])
     assert "sum of Amount: 10" in text and "1 duplicate row left out" in text
+    for kind, dropped, note in [("a", False, "1 row is an exact duplicate"), ("b", False, "None of these rows is a duplicate"),
+                                ("a", True, "1 duplicate row left out"), ("b", True, "0 duplicate rows left out")]:
+        assert note in tables.analyze(table, [], [], [F("Kind", "=", kind)], drop_duplicates=dropped)
     with pytest.raises(ValueError, match="Columns: Who, Kind, Amount"):
         tables.analyze(table, ["Type"], [], [])
 
@@ -133,6 +136,20 @@ def test_a_long_data_file_is_summarised_not_dumped(building):
     building.office.write_file("big.xlsx", buffer.getvalue())
     text = building.desk("gary").use("read_file", {"filename": "big.xlsx"})
     assert len(text) < 2000 and "5,000 rows" in text and "analyze_data" in text
+
+
+def test_slips_a_small_model_made_on_its_first_day():
+    """All from a real job done by qwen3.5 on a laptop."""
+    table = tables.Table([str(h) for h in DATA[0]], DATA[1:])
+    text = tables.analyze(table, ["Day by month"], [Measure(op="sum", column="C")], [F("B", "=", "a")])
+    assert "Day by month | sum of C | rows" in text and "2026-01 | 10 | 1" in text and "2026-03 | 30" in text and "(blank)" in text
+    assert "2026 Q1 | 60" in tables.analyze(table, ["day by quarter"], [Measure(op="sum", column="Amount")], [])
+    assert forms.SendEmail(to='["Gary"]', subject="Hi", body='["not a list"]').model_dump(include={"to", "body"}) == {
+        "to": ["Gary"], "body": '["not a list"]'}
+    with pytest.raises(ValueError, match="Who has no dates"):
+        tables.analyze(table, ["Who by month"], [], [])
+    assert {documents.check_filename(n, ".xlsx") for n in ("S:/Total.xlsx", "S:\\Total", "S: drive/Total.xlsx")} == {"Total.xlsx"}
+    assert documents.figures("July 2026 came to $12.50, up from June 2026. Paid on July 4, 2026.") == ["$12.50"]
 
 
 def test_gary_bills_meetings_at_what_an_agent_costs(tmp_path, monkeypatch):

@@ -34,7 +34,13 @@ _FORBIDDEN_FORMULA = re.compile(
 _VERSIONS = ["_v2", "_v3_FINAL", "_v4_FINAL_FINAL", "_v5_FINAL_USE_THIS_ONE", "_v6_FINAL_USE_THIS_ONE (2)"]
 
 
+def without_drive(name: str) -> str:
+    """Everybody writes S:\\Budget.xlsx sooner or later."""
+    return re.sub(r"^\s*S:\s*(?:drive)?\s*[\\/]*\s*", "", name, flags=re.I).replace("\\", "/")
+
+
 def check_filename(name: str, extension: str) -> str:
+    name = without_drive(name)
     if not name.lower().endswith(extension):
         name += extension
     if _FORBIDDEN_NAME.search(name) or len(name) > 120:
@@ -346,7 +352,7 @@ PLACEHOLDER = re.compile(r"\b(TBD|TODO|TKTK|XXX?|lorem ipsum)\b|\[(insert|placeh
 _NOT_FIGURES = re.compile(
     r"\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4}|WR-\d+\S*|\bQ[1-4]\b|\bFY\s?\d+|[A-Za-z]+-?\d[\w-]*|"
     r"(?:section|policy|page|item|table|clause|step|version|no\.|§)\s*\d[\d.]*|"
-    r"(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:,\s*\d{4})?|"
+    r"(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\b(?:,\s*\d{4})?|"
     r"\b(?:19|20)\d{2}\b|\b\d{1,2}:\d{2}\b", re.I)
 
 

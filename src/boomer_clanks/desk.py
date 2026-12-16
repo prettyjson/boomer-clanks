@@ -140,6 +140,7 @@ class Desk(Casework):
     def _send_email(self, args: SendEmail) -> str:
         to = self._resolve(args.to)
         cc = [p for p in self._resolve(args.cc) if p not in to]
+        self._vet([*to, *cc], args.body, args.attachments)
         self._post(to, cc, args.subject, args.body, args.attachments, args.importance)
         return f"Sent to {', '.join(p.name for p in [*to, *cc])}."
 
@@ -156,6 +157,7 @@ class Desk(Casework):
         if not self.company.is_agent(self.company.find(original.sender)):
             item = self.log.tagged(subject) or self.receive(original)
             subject = subject if self.log.tagged(subject) else f"{subject} [{item.id}]"
+        self._vet([*people, *others], args.body, args.attachments, original)
         self._post(people, others, subject, args.body, args.attachments, "normal", original)
         result = f"Replied to {', '.join(p.name for p in [*people, *others])}."
         if item and item.is_request and item.owner == self.agent.id:
@@ -304,6 +306,7 @@ class Desk(Casework):
 
     def _content(self, filename: str) -> tuple[str, bytes]:
         """A file by name, from the S: drive or the filing cabinet. Forgives a missing folder or odd capitals."""
+        filename = documents.without_drive(filename)
         if self.cabinet.holds(filename):
             return filename, self.cabinet.read(filename)
         if self.office.exists(filename):
@@ -377,10 +380,9 @@ class Desk(Casework):
     def _analyze_data(self, args: AnalyzeData) -> str:
         name, content = self._content(args.filename)
         table = tables.load(content, name, args.sheet)
-        if args.drop_duplicates:
-            table = tables.without_duplicates(table)
         self._looked(f"analyzed {name}" + (f" where {tables.describe_filters(args.filters)}" if args.filters else ""))
-        return tables.analyze(table, args.group_by, args.measures, args.filters, args.sort_by)
+        return tables.analyze(table, args.group_by, args.measures, args.filters, args.sort_by,
+                              drop_duplicates=args.drop_duplicates)
 
     def _store(self, name: str, content: bytes) -> str:
         """Write a new file under the first free name."""
@@ -413,9 +415,9 @@ class Desk(Casework):
             if wanted := sheet.copy_from:
                 name, content = self._content(wanted.filename)
                 table = tables.load(content, name, wanted.sheet)
+                table = tables.keep(table, wanted.filters)
                 if wanted.drop_duplicates:
                     table = tables.without_duplicates(table)
-                table = tables.keep(table, wanted.filters)
                 if len(table.rows) > MAX_ROWS_COPIED:
                     raise ToolError(f"that is {len(table.rows):,} rows. The limit is {MAX_ROWS_COPIED:,}. Filter it, or use analyze_data.")
                 columns = [table.column(c) for c in wanted.columns] or range(len(table.headers))
@@ -429,7 +431,7 @@ class Desk(Casework):
                 sources.append(name)
                 letters = ", ".join(f"{documents.get_column_letter(i)}={h}" for i, h in enumerate(rows[0], start=1))
                 copied.append(f"{documents.sheet_title(sheet.name)}: {len(table.rows):,} rows copied, in rows 2 to {len(table.rows) + 1}. {letters}"
-                              + (" (duplicates left out)" if wanted.drop_duplicates else "") + (f". Only where {tables.describe_filters(wanted.filters)}" if wanted.filters else ""))
+                              + (f" ({table.repeats} duplicates left out)" if wanted.drop_duplicates else "") + (f". Only where {tables.describe_filters(wanted.filters)}" if wanted.filters else ""))
             sheets.append((sheet.name, rows))
         sources = list(dict.fromkeys(sources))
         if sources and not any(s.name.lower() == "sources" for s in args.sheets):

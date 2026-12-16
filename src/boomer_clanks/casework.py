@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import math
 import re
 from typing import TYPE_CHECKING
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     from .desk import Desk
 
 QUOTED = re.compile(r"\n\s*(From: .*\n\s*(Sent|Date): |-+ ?Original Message ?-+|_{10,}|On .{5,80} wrote:)", re.I)
+WAIT = "The answer comes by email, so leave it there and get on with something else."
 SAVEABLE = (".xlsx", ".docx", ".csv", ".txt", ".md", ".pdf", ".pptx")
 
 
@@ -46,7 +48,7 @@ class Casework:
     def _mine(self: Desk, item_id: str) -> Item:
         item = self._item(item_id)
         if item.owner != self.agent.id:
-            raise ToolError(f"{item.id} belongs to {self._who(item.owner)}, not you")
+            raise ToolError(f"{item.id} belongs to {self._who(item.owner)}, who takes it from here. Leave it with them.")
         if item.status in ("done", "closed"):
             raise ToolError(f"{item.id} is already {item.status}")
         return item
@@ -107,15 +109,24 @@ class Casework:
     def _submit_work(self: Desk, args: SubmitWork) -> str:
         item = self._mine(args.work_request)
         if item.status == "in review":
-            raise ToolError(f"{item.id} is already with {self._who(item.reviewer)}")
+            raise ToolError(f"{item.id} is already with {self._who(item.reviewer)}. {WAIT}")
         if self._alone:
             raise ToolError("there is nobody else here to check it. Check it yourself, then use deliver_work.")
         self._unfinished(item)
+        if item.approved and item.is_request:
+            papers = [self._content(name) for name in args.files or item.files]
+            if all(self.log.signed_off(content) for _, content in papers) and not self._unchecked(item, args.message, papers):
+                raise ToolError(f"{self._who(item.reviewer)} has already approved this. Use deliver_work to send it to {self._who(item.given_by)}.")
         boss = self.company.agents_by_id.get(self.agent.reports_to or "")
         default = self.company.agents_by_id.get(item.given_by) or boss
         if not args.reviewer and not default:
             raise ToolError("say who should check this, with `reviewer`")
+        if args.reviewer and not self.company.is_agent(self._resolve([args.reviewer])[0]):
+            other = default or next(a for a in self.company.agents if a.id != self.agent.id)
+            raise ToolError(f"{args.reviewer} gets the finished work, after a colleague has checked it. Send it to one first, such as {other.name}.")
         reviewer = self._colleague(args.reviewer) if args.reviewer else default
+        if not args.files and (unseen := self._unseen()) and re.search(r"attach|spreadsheet|workbook|\.(xlsx|docx)", args.message, re.I):
+            raise ToolError(f"you have not attached anything to check. Put it in `files`. You made: {', '.join(unseen)}.")
         files = []
         for name in args.files:
             name, content = self._content(name)
@@ -128,7 +139,7 @@ class Casework:
         self._post([reviewer], [], f"RE: {item.title} [{item.id}]", f"{args.message.strip()}\n\nReady for you to check.", files)
         self.log.submit(item, reviewer.id, files, args.message, self.now())
         self.ledger.record(self.now(), "submit", self.agent.id, item=item.id, to=reviewer.id, files=files, paused=self.pacer.seconds)
-        return f"Sent to {reviewer.name} to check."
+        return f"Sent to {reviewer.name} to check. {WAIT}"
 
     def _review_work(self: Desk, args: ReviewWork) -> str:
         item = self._item(args.work_request)
@@ -150,6 +161,8 @@ class Casework:
             # An approval nobody has to act on is filed, not read. See Workday._inbox.
             prefix = "RE" if to_tell or item.is_request else "Approved"
             body = f"Approved.\n\nWhat I checked: {args.checked.strip()}" + (f"\n\n{args.comments.strip()}" if args.comments else "")
+            if item.is_request:
+                body += f"\n\nIt's ready for you to send to {giver.name}."
         else:
             prefix = "RE"
             body = f"{args.comments.strip()}\n\nWhat I checked: {args.checked.strip()}\n\nPlease send it back to me when it's fixed."
@@ -165,7 +178,7 @@ class Casework:
             parent = self.log.items.get(item.parent) if item.parent else None
             if parent and self.log.court(parent) == self.agent.id:
                 return f"Approved. That was the last open piece of {parent.id}, so it is back with you."
-            return "Approved."
+            return f"Approved, and {owner.name} has been told. That was your part of {item.id}, and it is finished."
         note = " It has come back three times now. Consider fixing it yourself, or asking for help." if item.returns >= 3 else ""
         return f"Returned to {owner.name}.{note}"
 
@@ -195,9 +208,9 @@ class Casework:
     def _deliver_work(self: Desk, args: DeliverWork) -> str:
         item = self._request(args.work_request)
         if item.status == "in review":
-            raise ToolError(f"{item.id} is still with {self._who(item.reviewer)}")
+            raise ToolError(f"{item.id} is still with {self._who(item.reviewer)}. {WAIT}")
         self._unfinished(item)
-        authors, checkers, numbers = [], [], set()
+        authors, checkers = [], []
         papers = [self._content(name) for name in args.files]
         for name, content in papers:
             if not self._alone and not self.log.signed_off(content):
@@ -206,10 +219,7 @@ class Casework:
             if paper:
                 authors += paper.authors
                 checkers += [p for p in paper.signed_by if p not in paper.authors]
-            numbers |= self._numbers(name, content)
-        if item.approved:
-            numbers |= self._prose_numbers([item.message])
-        if not self._alone and (loose := documents.unsupported_figures(args.message, [], numbers)):
+        if not self._alone and (loose := self._unchecked(item, args.message, papers)):
             raise ToolError(f"nobody has checked these figures in your message: {', '.join(loose[:10])}. Use figures from the "
                             "attached files, or have the message itself checked with submit_work.")
 
@@ -297,7 +307,8 @@ class Casework:
             if item.status == "returned":
                 lines.append(f"{self._who(item.reviewer)} sent it back: {item.outcome}")
             elif item.approved:
-                lines.append(f"{self._who(item.reviewer)} has approved it. It is ready to deliver. Files: {', '.join(item.files) or 'none'}")
+                lines.append(f"{self._who(item.reviewer)} has approved it. It is ready to deliver to "
+                             f"{self._who(item.given_by)}, with deliver_work. Files: {', '.join(item.files) or 'none'}")
             lines += [f"- {p.id} \"{p.title}\", {self._who(p.owner)}: {p.status}" + (f", files: {', '.join(p.files)}" if p.files else "")
                       for p in self.log.pieces(item)]
             if item.nudges:
@@ -306,6 +317,36 @@ class Casework:
         return "\n\n".join(parts)
 
     # Checking
+
+    def _unseen(self: Desk) -> list[str]:
+        """Files this agent made that nobody else has approved."""
+        return list(dict.fromkeys(p.name for p in list(self.log.papers.values())
+                                  if p.authors[-1:] == [self.agent.id] and not set(p.signed_by) - set(p.authors)))[-5:]
+
+    def _vet(self: Desk, people: list[Person], body: str, files: list[str], original: Email | None = None) -> None:
+        """An ordinary email is no way around having your figures checked."""
+        readers = {p.id for p in people if not self.company.is_agent(p)}
+        if self._alone or not readers:
+            return
+        numbers = set().union(*(self._numbers(*self._content(name)) for name in files))
+        said = [original.body] if original else []
+        for item in self.log.requests():
+            if item.given_by in readers:
+                said += [item.detail, item.message if item.approved else ""]
+                for name in item.files if item.approved else []:
+                    with contextlib.suppress(ToolError, OfficeError, ValueError):
+                        numbers |= self._numbers(*self._content(name))
+        loose = [f for f in documents.unsupported_figures(body, said, numbers) if re.search(r"[$%,.]|\d{4}", f)]
+        if loose:
+            raise ToolError(f"nobody has checked these figures, so they cannot go to a person yet: {', '.join(loose[:10])}. "
+                            "Have a colleague check them with submit_work, then use deliver_work.")
+
+    def _unchecked(self: Desk, item: Item, message: str, papers: list[tuple[str, bytes]]) -> list[str]:
+        """Figures in a message that nobody else has seen, in the files or in a message they approved."""
+        numbers = set().union(*(self._numbers(name, content) for name, content in papers))
+        if item.approved:
+            numbers |= self._prose_numbers([item.message])
+        return documents.unsupported_figures(message, [], numbers)
 
     def _numbers(self: Desk, name: str, content: bytes) -> set[float]:
         found: set[float] = set()

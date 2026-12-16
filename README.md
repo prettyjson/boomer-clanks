@@ -86,7 +86,7 @@ These rules are in the code, so an agent can't skip them:
 - Files only reach you after a second agent has opened every page of that exact version and approved it. Changing a file afterwards cancels the approval. In an office with only one agent, the note says nobody checked it.
 - Nobody can approve their own work.
 - Formulas are recalculated before a workbook is saved. One that's broken, or that the office can't check, is refused.
-- Percentages, dollar amounts and large numbers in a cover note have to appear in the attached files.
+- Percentages, dollar amounts and large numbers in an email to you have to appear in files or messages a second agent has approved. The exception is when an agent writes to ask you a question.
 - Agents are warned about duplicate rows, blanks, and a typed-in number sitting in a column of formulas.
 
 They can still misread a policy or answer the wrong question. Look the work over before you rely on it, as the note will remind you.

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime
-from typing import Literal
+from typing import Literal, get_origin
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .documents import Format
 from .tables import Filter, Measure
@@ -17,6 +18,17 @@ class ToolError(Exception):
 
 class Args(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _unpack(cls, value, info):
+        """Smaller models sometimes hand in a list as text that looks like one."""
+        if isinstance(value, str) and get_origin(cls.model_fields[info.field_name].annotation) in (list, dict):
+            try:
+                return json.loads(value)
+            except ValueError:
+                pass
+        return value
 
 
 REQUEST = Field(description="Its number, e.g. WR-001 or WR-001-B.")
@@ -154,7 +166,7 @@ class AnalyzeData(Args):
     sheet: str | None = None
     filters: list[Filter] = Field(default=[], description="Keep rows where all of these are true.")
     drop_duplicates: bool = Field(default=False, description="Leave out rows that exactly repeat another.")
-    group_by: list[str] = Field(default=[], max_length=3)
+    group_by: list[str] = Field(default=[], max_length=3, description="Columns. For a date, `Date by month`, quarter or year.")
     measures: list[Measure] = Field(default=[], description="Default: count the rows.")
     sort_by: str | None = Field(default=None, description="A measure, largest first, e.g. `sum of Amount`.")
 

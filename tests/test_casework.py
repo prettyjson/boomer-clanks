@@ -111,6 +111,47 @@ def test_figures_nobody_checked_do_not_reach_a_person(request_in):
     assert "closed" in deliver(linda, "It was $84.50, as of October 1, 2026.", files=[])
 
 
+def test_nobody_has_to_approve_the_same_work_twice(request_in):
+    """The first real job went round again because the reviewer asked for it to be formally submitted."""
+    b = request_in
+    linda, gary = b.desk("linda"), b.desk("gary")
+    submit = {"work_request": "WR-001", "message": "I make it $84.50.", "reviewer": "Gary"}
+    assert "answer comes by email" in linda.use("submit_work", submit)
+    assert "it is finished" in review(gary, "WR-001")
+    with pytest.raises(ToolError, match="belongs to Linda Marsh, who takes it from here"):
+        deliver(gary, "It was $84.50.", files=[])
+    assert "with deliver_work" in linda.plate()
+    with pytest.raises(ToolError, match="Gary Pruitt has already approved this. Use deliver_work to send it to Pat"):
+        linda.use("submit_work", {**submit, "message": "Gary says $84.50 is right.", "reviewer": "Ron"})
+    linda.use("submit_work", {**submit, "message": "Sorry, $94.50."})  # A new figure does need another look.
+    assert b.item.status == "in review"
+
+
+def test_an_ordinary_email_is_no_way_around_the_check(request_in):
+    """The second real job asked Pat to approve it, by email, with every figure in the message."""
+    b = request_in
+    linda, gary = b.desk("linda"), b.desk("gary")
+    sheet(linda)
+    submit = {"work_request": "WR-001", "message": "The spreadsheet says $84.50."}
+    with pytest.raises(ToolError, match="Pat gets the finished work, after a colleague has checked it.*such as"):
+        linda.use("submit_work", {**submit, "reviewer": "Pat"})
+    with pytest.raises(ToolError, match="not attached anything.*You made: Supplies.xlsx"):
+        linda.use("submit_work", {**submit, "reviewer": "Gary"})
+    email = {"to": ["Pat"], "subject": "Supplies", "body": "We spent $84.50, 12% more than in 2025. I looked at 2 files."}
+    with pytest.raises(ToolError, match=r"cannot go to a person yet: \$84.50, 12%\. Have"):
+        linda.use("send_email", email)
+    with pytest.raises(ToolError, match=r"\$84.50"):
+        linda.use("reply_email", {"message_id": b.item.message_id, "body": "$84.50."})
+    assert not to_pat(b)
+    linda.use("send_email", {**email, "to": ["Gary"]})  # Colleagues can talk numbers all day.
+
+    linda.use("submit_work", {**submit, "reviewer": "Gary", "files": ["Supplies.xlsx"]})
+    gary.use("read_file", {"filename": "Supplies.xlsx"})
+    review(gary, "WR-001")
+    linda.use("send_email", {**email, "body": "We spent $84.50: $80 on toner."})
+    assert len(to_pat(b)) == 1
+
+
 def test_a_question_pauses_the_work_and_the_answer_restarts_it(request_in):
     b = request_in
     linda = b.desk("linda")

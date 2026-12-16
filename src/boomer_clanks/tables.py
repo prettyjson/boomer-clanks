@@ -10,7 +10,7 @@ import io
 import math
 import re
 import statistics
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from typing import Literal
 
@@ -47,11 +47,29 @@ class Table:
     rows: list[list[Value]]
     sheet: str = ""
     notes: list[str] = field(default_factory=list)
+    repeats: int = 0
+    """How many duplicates the whole file has. A smaller selection says how many of them are its own."""
+    dropped: bool = False
+
+    def remarks(self) -> list[str]:
+        here = len(self.rows) - len({tuple(map(repr, row)) for row in self.rows})
+        if self.dropped:
+            about = f"{self.repeats} duplicate row{'s' if self.repeats != 1 else ''} left out."
+        elif here:
+            about = f"{here} row{'s are exact duplicates' if here > 1 else ' is an exact duplicate'} of another."
+        elif self.repeats:
+            about = "None of these rows is a duplicate. The duplicates in this file are in rows you filtered out."
+        else:
+            return self.notes
+        return [*self.notes, about]
 
     def column(self, name: str) -> int:
         wanted = name.strip().lower()
         for index, header in enumerate(self.headers):
             if header.lower() == wanted:
+                return index
+        for index in range(len(self.headers)):
+            if get_column_letter(index + 1).lower() == wanted:  # How read_file labels them, and how Excel does.
                 return index
         raise ValueError(f"no column called {name!r}. Columns: {', '.join(self.headers)}")
 
@@ -119,9 +137,7 @@ def load(content: bytes, name: str, sheet: str | None = None) -> Table:
     table = Table(headers, body, title)
     if start:
         table.notes.append(f"The header is on row {start + 1}.")
-    copies = len(body) - len({tuple(map(repr, row)) for row in body})
-    if copies:
-        table.notes.append(f"{copies} row{'s are exact duplicates' if copies > 1 else ' is an exact duplicate'} of another.")
+    table.repeats = len(body) - len({tuple(map(repr, row)) for row in body})
     return table
 
 
@@ -173,14 +189,12 @@ def keep(table: Table, filters: list[Filter]) -> Table:
     for rule in filters:
         index, test = table.column(rule.column), _test(rule)
         rows = [row for row in rows if test(row[index])]
-    return Table(table.headers, rows, table.sheet, table.notes)
+    return replace(table, rows=rows)
 
 
 def without_duplicates(table: Table) -> Table:
     rows = list({tuple(map(repr, row)): row for row in reversed(table.rows)}.values())[::-1]
-    dropped = len(table.rows) - len(rows)
-    notes = [n for n in table.notes if "duplicate" not in n]
-    return Table(table.headers, rows, table.sheet, [*notes, f"{dropped} duplicate row{'s' if dropped != 1 else ''} left out."])
+    return replace(table, rows=rows, repeats=len(table.rows) - len(rows), dropped=True)
 
 
 def describe_filters(filters: list[Filter]) -> str:
@@ -197,16 +211,39 @@ def show(value: Value) -> str:
     return str(value)
 
 
+def grouping(table: Table, asked: str) -> tuple[str, int, str]:
+    """`Region`, or `Date by month`: a heading, which column, and the period if there is one."""
+    period = re.fullmatch(r"(.+?) by (month|quarter|year)", asked.strip(), re.I)
+    if not period or asked.strip().lower() in [h.lower() for h in table.headers]:
+        index = table.column(asked)
+        return table.headers[index], index, ""
+    index = table.column(period[1])
+    if not any(isinstance(row[index], date) for row in table.rows):
+        raise ValueError(f"{table.headers[index]} has no dates in it")
+    return f"{table.headers[index]} by {period[2].lower()}", index, period[2].lower()
+
+
+def bucket(value: Value, period: str) -> str:
+    if not period or not isinstance(value, date):
+        return show(value)
+    return {"month": f"{value:%Y-%m}", "quarter": f"{value.year} Q{(value.month + 2) // 3}", "year": f"{value.year}"}[period]
+
+
 def analyze(table: Table, group_by: list[str], measures: list[Measure], filters: list[Filter],
-            sort_by: str | None = None, limit: int = 50) -> str:
+            sort_by: str | None = None, limit: int = 50, drop_duplicates: bool = False) -> str:
     chosen = keep(table, filters)
-    keys = [table.column(g) for g in group_by]
+    if drop_duplicates:
+        chosen = without_duplicates(chosen)
+    keys = [grouping(table, g) for g in group_by]
     names, columns = [], []
     for m in measures or [Measure(op="count")]:
         if m.op != "count" and not m.column:
             raise ValueError(f"{m.op} needs a column")
         names.append("count" if m.op == "count" and not m.column else f"{m.op} of {m.column}")
         columns.append((m.op, table.column(m.column) if m.column else None))
+    if keys and ("count", None) not in columns:
+        names.append("rows")  # So nobody has to count them by eye.
+        columns.append(("count", None))
     skipped = [0] * len(columns)
 
     def work_out(rows: list[list[Value]], tally: bool = False) -> list[Value]:
@@ -235,7 +272,7 @@ def analyze(table: Table, group_by: list[str], measures: list[Measure], filters:
     if keys:
         groups: dict[tuple, list[list[Value]]] = {}
         for row in chosen.rows:
-            groups.setdefault(tuple(show(row[k]) for k in keys), []).append(row)
+            groups.setdefault(tuple(bucket(row[index], period) for _, index, period in keys), []).append(row)
         results = [(group, work_out(rows)) for group, rows in groups.items()]
         if sort_by:
             options = [n.lower() for n in names]
@@ -245,7 +282,7 @@ def analyze(table: Table, group_by: list[str], measures: list[Measure], filters:
             results.sort(key=lambda r: (r[1][at] is None, -(r[1][at] or 0) if isinstance(r[1][at], int | float) else 0, r[0]))
         else:
             results.sort(key=lambda r: r[0])
-        lines.append(" | ".join([*(table.headers[k] for k in keys), *names]))
+        lines.append(" | ".join([*(heading for heading, *_ in keys), *names]))
         lines += [" | ".join([*group, *map(show, values)]) for group, values in results[:limit]]
         if len(results) > limit:
             lines.append(f"... and {len(results) - limit} more groups, included in the total.")
@@ -255,7 +292,7 @@ def analyze(table: Table, group_by: list[str], measures: list[Measure], filters:
     for (op, index), count in zip(columns, skipped, strict=True):
         if count:
             lines.append(f"Note: {count} of these rows {'has' if count == 1 else 'have'} no usable number in {table.headers[index]}, left out of the {op}.")
-    return "\n".join([*lines, *(f"Note: {n}" for n in table.notes)])
+    return "\n".join([*lines, *(f"Note: {n}" for n in chosen.remarks())])
 
 
 def outline(table: Table) -> str:
@@ -273,4 +310,4 @@ def outline(table: Table) -> str:
         else:
             about = f"{len(distinct):,} different values, e.g. {', '.join(list(dict.fromkeys(map(show, values)))[:3])}"
         lines.append(f"- {get_column_letter(index + 1)}, {header}: {about}" + (f" ({blanks} blank)" if blanks else ""))
-    return "\n".join([*lines, *table.notes])
+    return "\n".join([*lines, *table.remarks()])
