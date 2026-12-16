@@ -26,6 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The runner comes logged in to Docker Hub. When that login is refused, so is the build. The image is public.
+      - run: docker logout
       - run: docker build -f site/Dockerfile -t boomer-site .
       - run: docker run -d -e PORT=9000 -p 9000:9000 boomer-site
       - name: Load the page and everything on it
