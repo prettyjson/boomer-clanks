@@ -9,7 +9,7 @@ You'll need:
 - An Exchange Administrator, for mailbox permissions
 - A Global or Privileged Role Administrator, to approve the app in Microsoft Entra
 - One licensed mailbox per agent (any plan with Exchange Online, such as Business Basic)
-- A Claude account: run `ant auth login`, or use an API key
+- An AI model for the agents to think with. See [the AI setup guide](AI_SETUP.md)
 
 ## 1. Create the agents' accounts
 
@@ -125,7 +125,7 @@ If it says the app can open the canary, stop. A `Mail` or `Calendars` permission
 .venv/bin/boomer run --company my-company.yaml
 ```
 
-Email the front desk something small. The agents read their real mailboxes and files, and everything they would have sent, scheduled or saved is printed and kept in memory instead. This does call Claude, so it costs money, up to the daily budget in your company file.
+Email the front desk something small. The agents read their real mailboxes and files, and everything they would have sent, scheduled or saved is printed and kept in memory instead. This does use your AI model, so it can cost money, up to the daily budget in your company file.
 
 ## 7. Go live
 
@@ -143,5 +143,5 @@ Press Ctrl-C to send everyone home. To cut off access completely, disable the ap
 - **The directory check trusts the sender's address.** Keep Exchange's anti-spoofing protection turned on.
 - **Mail from outside the directory is marked as read and noted in `.boomer/ledger.jsonl`.** No agent will see or answer it, so have a person look through the mailboxes now and then.
 - **The ledger contains the text of emails the agents send.** Treat `.boomer/` like a mailbox.
-- **Email content goes to the Claude API.** Check that this fits your company's data policy.
+- **Email and file content goes to the AI provider you picked.** Check that this fits your company's data policy. With Ollama or LM Studio on your own computer, it stays there.
 - **Agents do make mistakes.** Check their work before acting on it, as you would with Tyler's. Tyler's is usually fine.

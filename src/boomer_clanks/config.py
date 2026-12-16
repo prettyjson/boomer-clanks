@@ -98,6 +98,8 @@ class Company(BaseModel):
     closes: time = time(17, 0)
     tick_minutes: int = Field(default=15, ge=5, le=60)
     tone: Literal["professional", "classic", "ridiculous"] = "classic"
+    provider: str = "claude"
+    """claude, deepseek, openrouter, ollama, lmstudio, or the address of a server. See docs/AI_SETUP.md."""
     model: str = "claude-opus-5-5"
     effort: Effort = "medium"
     limits: Limits = Limits()

@@ -331,7 +331,7 @@ function panel(t) {
   const hours = held.reduce((sum, m) => sum + m.attendees.length * (Math.min(t, m.to) - m.from) / 60, 0);
   const rowsOut = [["Emails sent", emails.filter(e => e.show <= t).length], ["Meetings held", held.length], ["Person-hours in meetings", hours.toFixed(1)],
     ["Files on the S: drive", files.length], ["Files named FINAL", files.filter(f => f.name.includes("FINAL")).length]];
-  if (D.cost !== null) rowsOut.push(["Claude, all day", `$${D.cost.toFixed(2)}`]);
+  if (D.cost !== null) rowsOut.push(["AI bill", `$${D.cost.toFixed(2)}`]);
   $("score").querySelector("tbody").replaceChildren(...rowsOut.map(([k, v]) => el("tr", {}, el("td", { textContent: k }), el("td", { textContent: v.toLocaleString() }))));
 }
 function fit() {
@@ -429,7 +429,7 @@ function openFile(name) {
       const wide = Math.max(8, ...s.rows.map(r => r.length)), table = el("table", { className: "xl" }); table.style.fontFamily = font;
       table.append(el("tr", {}, el("th"), ...Array.from({ length: wide }, (_, i) => el("th", { textContent: String.fromCharCode(65 + i % 26) }))));
       for (let r = 0; r < Math.max(s.rows.length + 6, 18); r++) table.append(el("tr", { className: r ? "" : "h" }, el("th", { textContent: r + 1 }), ...Array.from({ length: wide }, (_, c) => {
-        const cell = s.rows[r]?.[c], n = typeof cell?.v === "number" || /^-?\$?[\d,.]+%?$/.test(cell?.v ?? ""); return el("td", { className: n ? "n" : "", title: cell?.f ?? "", textContent: cell?.v == null ? "" : typeof cell.v === "number" ? cell.v.toLocaleString("en-US", { maximumFractionDigits: 2, useGrouping: false }) : cell.v }); })));
+        const cell = s.rows[r]?.[c], n = typeof cell?.v === "number" || /^-?\$?[\d,.]+%?$/.test(cell?.v ?? ""); return el("td", { className: n ? "n" : "", title: cell?.f ?? "", textContent: cell?.v == null ? "" : typeof cell.v === "number" ? cell.v.toLocaleString("en-US", { maximumFractionDigits: Math.abs(cell.v) < 1 ? 5 : 2, useGrouping: false }) : cell.v }); })));
       return table; })));
   } else {
     const page = el("div", { className: "page" }); page.style.fontFamily = font; let ul = null;

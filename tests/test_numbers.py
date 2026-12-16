@@ -1,14 +1,18 @@
 """Formulas, pivot tables and the filing cabinet."""
 
 import io
+import json
 import zipfile
+from collections import Counter
 from datetime import date
 
 import pytest
 from openpyxl import Workbook
 
-from boomer_clanks import documents, tables
+from boomer_clanks import bench, cli, documents, prompts, tables
+from boomer_clanks.brains import ScriptedBrain
 from boomer_clanks.config import COMPANIES
+from boomer_clanks.forms import tool_definitions
 from boomer_clanks.records import CABINET, FolderShelf, Records
 from boomer_clanks.tables import Filter, Measure
 
@@ -129,3 +133,30 @@ def test_a_long_data_file_is_summarised_not_dumped(building):
     building.office.write_file("big.xlsx", buffer.getvalue())
     text = building.desk("gary").use("read_file", {"filename": "big.xlsx"})
     assert len(text) < 2000 and "5,000 rows" in text and "analyze_data" in text
+
+
+def test_gary_bills_meetings_at_what_an_agent_costs(tmp_path, monkeypatch):
+    """The stapler tracker's $0.001 an hour, estimated the way the benchmark does it."""
+    tokens, agent_hours, warm = Counter(), [], set()
+
+    class Metered(ScriptedBrain):
+        def _count(self, desk, prompt, reply):
+            instructions = bench._tokens(prompts.system_prompt(desk.agent, desk.company) + prompt)
+            tools = bench._tokens(json.dumps(tool_definitions()))
+            tokens["cache_write"] += instructions
+            tokens["cache_read" if desk.now() in warm else "cache_write"] += tools
+            tokens["output"] += bench._tokens(reply) + bench.THINKING_TOKENS
+            warm.add(desk.now())
+            return reply
+
+        def speak(self, desk, event, thread):
+            return self._count(desk, prompts.meeting_turn(event, thread, desk.notes()), super().speak(desk, event, thread))
+
+        def minutes(self, desk, event, thread):
+            agent_hours.append(len({who for who, _ in thread}) * (event.end - event.start).total_seconds() / 3600)
+            return self._count(desk, prompts.minutes_request(event, thread), super().minutes(desk, event, thread))
+
+    monkeypatch.setattr(cli, "ScriptedBrain", Metered)
+    cli.main(["demo", "stapler", "--output", str(tmp_path)])
+    assert sum(agent_hours) == 17.75
+    assert bench._price(tokens, "claude-haiku-5-5") / 17.75 == pytest.approx(0.001, rel=0.1)

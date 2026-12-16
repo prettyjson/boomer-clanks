@@ -13,7 +13,7 @@
    "tokens": {
     "input": 0,
     "output": 39983,
-    "cache_read": 451289,
+    "cache_read": 451286,
     "cache_write": 159062
    },
    "longest_prompt_tokens": 12550,
@@ -21,7 +21,9 @@
     "claude-opus-5-5": 1.6852,
     "claude-sonnet-5-5": 0.8426,
     "claude-haiku-5-5": 0.0444,
-    "claude-fable-5-2": 3.2802
+    "claude-fable-5-2": 3.2802,
+    "deepseek-flash": 0.0984,
+    "deepseek-v4-pro": 0.3882
    },
    "peak_calls_per_tick": 21,
    "graph_requests": {
@@ -41,7 +43,7 @@
   {
    "agents": 50,
    "shape": "org chart",
-   "wall_seconds": 1.4,
+   "wall_seconds": 1.3,
    "answered_at": "10:30",
    "emails": 157,
    "deliveries": 592,
@@ -54,12 +56,14 @@
     "cache_read": 2140380,
     "cache_write": 503780
    },
-   "longest_prompt_tokens": 16348,
+   "longest_prompt_tokens": 16347,
    "cost_usd": {
     "claude-opus-5-5": 6.4094,
     "claude-sonnet-5-5": 3.2047,
     "claude-haiku-5-5": 0.1709,
-    "claude-fable-5-2": 12.3906
+    "claude-fable-5-2": 12.3906,
+    "deepseek-flash": 0.3717,
+    "deepseek-v4-pro": 1.4447
    },
    "peak_calls_per_tick": 130,
    "graph_requests": {
@@ -74,7 +78,7 @@
     "128": 12.2,
     "512": 12.2
    },
-   "peak_memory_mb": 334
+   "peak_memory_mb": 377
   },
   {
    "agents": 100,
@@ -89,15 +93,17 @@
    "tokens": {
     "input": 0,
     "output": 345732,
-    "cache_read": 4309019,
-    "cache_write": 953970
+    "cache_read": 4309032,
+    "cache_write": 953972
    },
    "longest_prompt_tokens": 16380,
    "cost_usd": {
     "claude-opus-5-5": 12.5463,
-    "claude-sonnet-5-5": 6.2731,
+    "claude-sonnet-5-5": 6.2732,
     "claude-haiku-5-5": 0.3352,
-    "claude-fable-5-2": 24.2308
+    "claude-fable-5-2": 24.2308,
+    "deepseek-flash": 0.7269,
+    "deepseek-v4-pro": 2.8179
    },
    "peak_calls_per_tick": 165,
    "graph_requests": {
@@ -112,12 +118,12 @@
     "128": 12.2,
     "512": 12.2
    },
-   "peak_memory_mb": 469
+   "peak_memory_mb": 431
   },
   {
    "agents": 300,
    "shape": "org chart",
-   "wall_seconds": 9.0,
+   "wall_seconds": 8.2,
    "answered_at": "11:00",
    "emails": 943,
    "deliveries": 3567,
@@ -135,7 +141,9 @@
     "claude-opus-5-5": 36.4745,
     "claude-sonnet-5-5": 18.2372,
     "claude-haiku-5-5": 0.9762,
-    "claude-fable-5-2": 70.376
+    "claude-fable-5-2": 70.376,
+    "deepseek-flash": 2.1113,
+    "deepseek-v4-pro": 8.167
    },
    "peak_calls_per_tick": 741,
    "graph_requests": {
@@ -150,12 +158,12 @@
     "128": 12.2,
     "512": 12.2
    },
-   "peak_memory_mb": 1239
+   "peak_memory_mb": 1140
   },
   {
    "agents": 1000,
    "shape": "org chart",
-   "wall_seconds": 70.4,
+   "wall_seconds": 47.3,
    "answered_at": "11:45",
    "emails": 3143,
    "deliveries": 11982,
@@ -165,15 +173,17 @@
    "tokens": {
     "input": 0,
     "output": 3426625,
-    "cache_read": 43241994,
-    "cache_write": 8887987
+    "cache_read": 43242041,
+    "cache_write": 8888006
    },
    "longest_prompt_tokens": 16452,
    "cost_usd": {
-    "claude-opus-5-5": 121.6208,
-    "claude-sonnet-5-5": 60.8104,
+    "claude-opus-5-5": 121.6209,
+    "claude-sonnet-5-5": 60.8105,
     "claude-haiku-5-5": 3.2567,
-    "claude-fable-5-2": 234.5933
+    "claude-fable-5-2": 234.5935,
+    "deepseek-flash": 7.0378,
+    "deepseek-v4-pro": 27.2043
    },
    "peak_calls_per_tick": 2020,
    "graph_requests": {
@@ -188,7 +198,7 @@
     "128": 12.2,
     "512": 12.2
    },
-   "peak_memory_mb": 2572
+   "peak_memory_mb": 2950
   },
   {
    "agents": 10,
@@ -211,7 +221,9 @@
     "claude-opus-5-5": 0.6655,
     "claude-sonnet-5-5": 0.3327,
     "claude-haiku-5-5": 0.0175,
-    "claude-fable-5-2": 1.2977
+    "claude-fable-5-2": 1.2977,
+    "deepseek-flash": 0.0389,
+    "deepseek-v4-pro": 0.1563
    },
    "peak_calls_per_tick": 20,
    "graph_requests": {
@@ -226,7 +238,7 @@
     "128": 1.2,
     "512": 1.2
    },
-   "peak_memory_mb": 2572
+   "peak_memory_mb": 2950
   },
   {
    "agents": 25,
@@ -249,7 +261,9 @@
     "claude-opus-5-5": 2.4048,
     "claude-sonnet-5-5": 1.2024,
     "claude-haiku-5-5": 0.0623,
-    "claude-fable-5-2": 4.723
+    "claude-fable-5-2": 4.723,
+    "deepseek-flash": 0.1417,
+    "deepseek-v4-pro": 0.5862
    },
    "peak_calls_per_tick": 50,
    "graph_requests": {
@@ -264,7 +278,7 @@
     "128": 1.2,
     "512": 1.2
    },
-   "peak_memory_mb": 2572
+   "peak_memory_mb": 2950
   },
   {
    "agents": 50,
@@ -287,7 +301,9 @@
     "claude-opus-5-5": 8.5677,
     "claude-sonnet-5-5": 4.2839,
     "claude-haiku-5-5": 0.2186,
-    "claude-fable-5-2": 16.9591
+    "claude-fable-5-2": 16.9591,
+    "deepseek-flash": 0.5088,
+    "deepseek-v4-pro": 2.1644
    },
    "peak_calls_per_tick": 100,
    "graph_requests": {
@@ -302,12 +318,12 @@
     "128": 1.2,
     "512": 1.2
    },
-   "peak_memory_mb": 2572
+   "peak_memory_mb": 2950
   },
   {
    "agents": 100,
    "shape": "reply-all",
-   "wall_seconds": 1.5,
+   "wall_seconds": 1.4,
    "answered_at": "08:15",
    "emails": 100,
    "deliveries": 10100,
@@ -318,14 +334,16 @@
     "input": 0,
     "output": 135901,
     "cache_read": 1796072,
-    "cache_write": 7458169
+    "cache_write": 7458170
    },
    "longest_prompt_tokens": 77393,
    "cost_usd": {
     "claude-opus-5-5": 40.3681,
     "claude-sonnet-5-5": 20.184,
     "claude-haiku-5-5": 1.0182,
-    "claude-fable-5-2": 80.3769
+    "claude-fable-5-2": 80.377,
+    "deepseek-flash": 2.4113,
+    "deepseek-v4-pro": 10.462
    },
    "peak_calls_per_tick": 200,
    "graph_requests": {
@@ -340,12 +358,12 @@
     "128": 1.2,
     "512": 1.2
    },
-   "peak_memory_mb": 2572
+   "peak_memory_mb": 2950
   },
   {
    "agents": 200,
    "shape": "reply-all",
-   "wall_seconds": 10.0,
+   "wall_seconds": 9.7,
    "answered_at": "08:15",
    "emails": 200,
    "deliveries": 40200,
@@ -356,13 +374,15 @@
     "input": 0,
     "output": 271901,
     "cache_read": 3694399,
-    "cache_write": 47555160
+    "cache_write": 47555158
    },
    "longest_prompt_tokens": 239729,
    "cost_usd": {
     "claude-opus-5-5": 243.9527,
     "claude-sonnet-5-5": 121.9763,
-    "claude-fable-5-2": 487.1665
+    "claude-fable-5-2": 487.1665,
+    "deepseek-flash": 14.615,
+    "deepseek-v4-pro": 64.0121
    },
    "peak_calls_per_tick": 400,
    "graph_requests": {
@@ -377,14 +397,14 @@
     "128": 2.3,
     "512": 1.2
    },
-   "peak_memory_mb": 2735
+   "peak_memory_mb": 2950
   }
  ],
  "org_chart_at_reply_all_sizes": [
   {
    "agents": 10,
    "shape": "org chart",
-   "wall_seconds": 0.4,
+   "wall_seconds": 0.3,
    "answered_at": "10:30",
    "emails": 32,
    "deliveries": 102,
@@ -402,7 +422,9 @@
     "claude-opus-5-5": 1.6852,
     "claude-sonnet-5-5": 0.8426,
     "claude-haiku-5-5": 0.0444,
-    "claude-fable-5-2": 3.2802
+    "claude-fable-5-2": 3.2802,
+    "deepseek-flash": 0.0984,
+    "deepseek-v4-pro": 0.3882
    },
    "peak_calls_per_tick": 21,
    "graph_requests": {
@@ -417,12 +439,12 @@
     "128": 7.2,
     "512": 7.2
    },
-   "peak_memory_mb": 2572
+   "peak_memory_mb": 2950
   },
   {
    "agents": 25,
    "shape": "org chart",
-   "wall_seconds": 0.8,
+   "wall_seconds": 0.7,
    "answered_at": "10:30",
    "emails": 79,
    "deliveries": 241,
@@ -440,7 +462,9 @@
     "claude-opus-5-5": 3.3204,
     "claude-sonnet-5-5": 1.6602,
     "claude-haiku-5-5": 0.0883,
-    "claude-fable-5-2": 6.4279
+    "claude-fable-5-2": 6.4279,
+    "deepseek-flash": 0.1928,
+    "deepseek-v4-pro": 0.7515
    },
    "peak_calls_per_tick": 55,
    "graph_requests": {
@@ -455,7 +479,7 @@
     "128": 12.2,
     "512": 12.2
    },
-   "peak_memory_mb": 2572
+   "peak_memory_mb": 2950
   },
   {
    "agents": 50,
@@ -473,12 +497,14 @@
     "cache_read": 2140380,
     "cache_write": 503780
    },
-   "longest_prompt_tokens": 16348,
+   "longest_prompt_tokens": 16347,
    "cost_usd": {
     "claude-opus-5-5": 6.4094,
     "claude-sonnet-5-5": 3.2047,
     "claude-haiku-5-5": 0.1709,
-    "claude-fable-5-2": 12.3906
+    "claude-fable-5-2": 12.3906,
+    "deepseek-flash": 0.3717,
+    "deepseek-v4-pro": 1.4447
    },
    "peak_calls_per_tick": 130,
    "graph_requests": {
@@ -493,12 +519,12 @@
     "128": 12.2,
     "512": 12.2
    },
-   "peak_memory_mb": 2572
+   "peak_memory_mb": 2950
   },
   {
    "agents": 100,
    "shape": "org chart",
-   "wall_seconds": 2.7,
+   "wall_seconds": 2.6,
    "answered_at": "11:00",
    "emails": 315,
    "deliveries": 1186,
@@ -516,7 +542,9 @@
     "claude-opus-5-5": 12.5463,
     "claude-sonnet-5-5": 6.2731,
     "claude-haiku-5-5": 0.3352,
-    "claude-fable-5-2": 24.2308
+    "claude-fable-5-2": 24.2308,
+    "deepseek-flash": 0.7269,
+    "deepseek-v4-pro": 2.8179
    },
    "peak_calls_per_tick": 165,
    "graph_requests": {
@@ -531,12 +559,12 @@
     "128": 12.2,
     "512": 12.2
    },
-   "peak_memory_mb": 2572
+   "peak_memory_mb": 2950
   },
   {
    "agents": 200,
    "shape": "org chart",
-   "wall_seconds": 5.9,
+   "wall_seconds": 5.4,
    "answered_at": "11:00",
    "emails": 629,
    "deliveries": 2380,
@@ -546,15 +574,17 @@
    "tokens": {
     "input": 0,
     "output": 684301,
-    "cache_read": 8592236,
-    "cache_write": 1825009
+    "cache_read": 8592254,
+    "cache_write": 1825018
    },
    "longest_prompt_tokens": 16427,
    "cost_usd": {
-    "claude-opus-5-5": 24.5295,
+    "claude-opus-5-5": 24.5296,
     "claude-sonnet-5-5": 12.2648,
     "claude-haiku-5-5": 0.6562,
-    "claude-fable-5-2": 47.3406
+    "claude-fable-5-2": 47.3407,
+    "deepseek-flash": 1.4202,
+    "deepseek-v4-pro": 5.4969
    },
    "peak_calls_per_tick": 453,
    "graph_requests": {
@@ -569,7 +599,7 @@
     "128": 12.2,
     "512": 12.2
    },
-   "peak_memory_mb": 2735
+   "peak_memory_mb": 2950
   }
  ]
 }

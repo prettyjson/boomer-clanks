@@ -330,13 +330,16 @@ beats:
           sheets:
             - name: Summary
               rows:
-                - [Line item, Hours, Rate, Total]
-                - ["Kickoff (7 people, 1 hr)", 7, 68, "=B2*C2"]
-                - ["Pre-read alignment (3 people, 30 min)", 1.5, 68, "=B3*C3"]
-                - ["Ergonomic stapling (8 people, 30 min)", 4, 68, "=B4*C4"]
-                - ["Steering committee (7 people, 45 min)", 5.25, 68, "=B5*C5"]
-                - [Stapler, 1, 22.4, "=B6*C6"]
-                - [TOTAL, "=SUM(B2:B5)", null, "=SUM(D2:D6)"]
+                # A tenth of a cent is what an agent costs per hour of meeting on Claude Haiku. See test_numbers.py.
+                - [Line item, Hours, AI cost per hour, Total]
+                - ["Kickoff (7 agents, 1 hr)", 7, 0.001, "=B2*C2"]
+                - ["Pre-read alignment (3 agents, 30 min)", 1.5, 0.001, "=B3*C3"]
+                - ["Ergonomic stapling (8 agents, 30 min)", 4, 0.001, "=B4*C4"]
+                - ["Steering committee (7 agents, 45 min)", 5.25, 0.001, "=B5*C5"]
+                - [All four meetings, "=SUM(B2:B5)", null, "=SUM(D2:D5)"]
+                - [Stapler, null, null, 22.4]
+                - [TOTAL, null, null, "=D6+D7"]
+              formats: { D6: currency, D7: currency, D8: currency }
   - who: craig
     at: "15:45"
     do:
@@ -371,7 +374,7 @@ beats:
           to: [craig, ron]
           subject: "Stapler: final number"
           attachments: ["Stapler Budget Tracker_v4_FINAL_FINAL.xlsx"]
-          body: "We saved $22.40. It took 17.75 hours, which is $1,207 at the blended rate. Net of savings I'm calling it roughly break-even."
+          body: "We saved $22.40. It took 17.75 hours of meetings, which is 2 cents at the agent rate. This is the first project I have ever closed under budget."
   - who: ron
     at: "16:00"
     do:

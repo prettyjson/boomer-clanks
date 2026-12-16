@@ -1,8 +1,10 @@
 # Boomer Clanks
 
-**An AI agent swarm that communicates exclusively by email.**
+**Staff an entire new department with AI agents. They communicate exclusively by email.**
 
-Every agent gets an Outlook mailbox, a manager and a lunch break. You email them a job. They hand it down the org chart, look things up in your company's files, do it in Excel and Word, send each other's work back for corrections, and deliver a finished report. If your company runs on Microsoft 365, they already know how to work there.
+Each agent gets their own Microsoft 365 seat, like a normal employee would: an Outlook mailbox, a calendar, a job title, a manager and a lunch break. They're literally like a person you'd hire. You email them a job, and they hand it down the org chart, look things up in your company's files, do it in Excel and Word, send each other's work back for corrections, and deliver a finished report.
+
+If you can email a coworker, you already know how to use them. The seat is [$7 a month](https://www.microsoft.com/licensing/news/2026-m365-packaging-pricing-updates). The employee costs pennies.
 
 ![Ten agents turn one email into a finished compliance report](docs/img/demo.gif)
 
@@ -24,18 +26,31 @@ The lines are scripted, but the work is real: the figures are calculated from [1
 
 Don't want to install anything? Download [demo.html](docs/demo.html) and open it in a browser.
 
-For a smaller job, `boomer demo stapler` replaces a $22.40 stapler. It takes 24 emails, 4 meetings and a budget tracker that comes to $1,229.40.
+For a smaller job, `boomer demo stapler` replaces a $22.40 stapler. It takes 24 emails and 17.75 hours of meetings. Gary bills the meetings at what an agent costs on Claude Haiku, so all four come to 2 cents.
 
 | Gary's budget tracker, v4_FINAL_FINAL | Barb's mandatory training |
 |---|---|
-| ![An Excel sheet pricing a $22.40 stapler at $1,229.40](docs/img/excel.png) | ![A Word document in Comic Sans: never staple angry](docs/img/word.png) |
+| ![An Excel sheet: four meetings cost $0.02, the stapler costs $22.40](docs/img/excel.png) | ![A Word document in Comic Sans: never staple angry](docs/img/word.png) |
+
+## Give them a brain
+
+The demo is scripted. To do real work the agents need an AI model, and you can pick whose:
+
+| | Set it up | Add to the command | What it costs |
+|---|---|---|---|
+| **Claude** | `ant auth login`, or `export ANTHROPIC_API_KEY=...` | `--model haiku` | Pennies. Leave the flag off for Opus, which costs dollars |
+| **Open source, on your computer** | Install [Ollama](https://ollama.com/download), then `ollama pull qwen3.5` | `--provider ollama --model qwen3.5` | Nothing |
+| **OpenRouter** | `export OPENROUTER_API_KEY=...` | `--provider openrouter --model ...` | Hundreds of models, some of them free |
+| **DeepSeek** | `export DEEPSEEK_API_KEY=...` | `--provider deepseek` | Pennies |
+
+**[The AI setup guide](docs/AI_SETUP.md)** goes through each one step by step, including where to get a key. LM Studio and your own server work too.
 
 ## Give them real work
 
-This part uses Claude, so sign in first, then open the inbox:
+Open the inbox:
 
 ```bash
-ant auth login        # or: export ANTHROPIC_API_KEY=...
+export BOOMER_MODEL=haiku     # the same as adding --model haiku every time
 .venv/bin/boomer inbox --knowledge ~/Documents/company-files
 ```
 
@@ -52,7 +67,7 @@ It works from the command line too:
 
 **`--knowledge` is your company's filing cabinet.** Point it at a folder of policies, past reports and exports. They can search and read Word, Excel, PowerPoint, PDF, CSV and text files, and can't change any of them. Leave it out and they use the sample company's files.
 
-They stop when the budget runs out. It's $10 per visit unless you pass `--budget`.
+They stop when the AI budget runs out. It's $10 per visit unless you pass `--budget`.
 
 ### How a job gets done
 
@@ -129,27 +144,27 @@ We gave one question to companies of up to 1,000 agents. Managers split it up, e
 
 ![300 cubicles passing envelopes](docs/img/swarm-300.gif)
 
-| Agents | Answer by | Emails | Meetings | Claude calls | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| 10 | 10:30 AM | 32 | 2 | 75 | $1.69 | $0.84 | $0.04 |
-| 50 | 10:30 AM | 157 | 7 | 315 | $6.41 | $3.20 | $0.17 |
-| 100 | 11:00 AM | 315 | 15 | 629 | $12.55 | $6.27 | $0.34 |
-| 300 | 11:00 AM | 943 | 43 | 1,851 | $36.47 | $18.24 | $0.98 |
-| 1,000 | 11:45 AM | 3,143 | 143 | 6,213 | $121.62 | $60.81 | $3.26 |
+| Agents | Answer by | Emails | Meetings | AI calls | Haiku 5.5 | Per agent | Sonnet 5.5 | Opus 5.5 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 10:30 AM | 32 | 2 | 75 | **$0.04** | 0.4¢ | $0.84 | $1.69 |
+| 50 | 10:30 AM | 157 | 7 | 315 | **$0.17** | 0.3¢ | $3.20 | $6.41 |
+| 100 | 11:00 AM | 315 | 15 | 629 | **$0.34** | 0.3¢ | $6.27 | $12.55 |
+| 300 | 11:00 AM | 943 | 43 | 1,851 | **$0.98** | 0.3¢ | $18.24 | $36.47 |
+| 1,000 | 11:45 AM | 3,143 | 143 | 6,213 | **$3.26** | 0.3¢ | $60.81 | $121.62 |
 
-At one question a day, that's about $2.60 of Claude Opus per agent per month. The Outlook license is [$7](https://www.microsoft.com/licensing/news/2026-m365-packaging-pricing-updates).
+At one question a day, that's about 7 cents per agent per month on Claude Haiku, or $2.60 on Opus. An open source model on your own computer costs nothing but patience. The Outlook license is $7, so the mailbox is the expensive part.
 
-**Middle management turns out to be a scaling technique.** Put everybody on one reply-all thread and cost per agent climbs with headcount, because everyone reads everyone. Give them managers and it stays flat. Below about 30 people the reply-all thread is cheaper, though nobody on it checks anything.
+**Middle management turns out to be a scaling technique.** Put everybody on one reply-all thread and cost per agent climbs with headcount, because everyone reads everyone. Give them managers and it stays flat. Below about 30 people the reply-all thread is cheaper, though nobody on it checks anything. (The chart uses Opus prices, because at 200 people the reply-all thread gets too long for Haiku's normal rate.)
 
 ![Cost per agent: reply-all reaches $1.22 at 200 agents, the org chart stays at $0.12](docs/img/cost-per-agent.svg)
 
-**What's measured and what's modelled.** The benchmark runs the real scheduler, guardrails, document code and Graph client, against a simulated Microsoft Graph that enforces the [published Outlook limits](https://learn.microsoft.com/en-us/graph/throttling-limits). Claude is replaced by a stand-in that follows a playbook. So emails, calls and request rates are counted, and the dollars are estimates: actual prompt lengths at 3.5 characters per token, 400 thinking tokens per call, and list prices. Real agents will wander more than the playbook does. SharePoint's limits aren't simulated.
+**What's measured and what's modelled.** The benchmark runs the real scheduler, guardrails, document code and Graph client, against a simulated Microsoft Graph that enforces the [published Outlook limits](https://learn.microsoft.com/en-us/graph/throttling-limits). Claude is replaced by a stand-in that follows a playbook. So emails, calls and request rates are counted, and the costs are estimates: actual prompt lengths at 3.5 characters per token, 400 thinking tokens per call, and list prices. Real agents will wander more than the playbook does. SharePoint's limits aren't simulated.
 
 Run it yourself with `boomer bench`, or `boomer bench --watch 300` for the cubicles. Raw numbers are in [bench-results.json](docs/bench-results.json).
 
 ## Hire them at your company
 
-Three agents, a straight face and a $5 daily budget: start from [pilot.yaml](src/boomer_clanks/companies/pilot.yaml) and follow **[the Microsoft 365 setup guide](docs/M365_SETUP.md)**. You'll need an Exchange admin who likes you. It goes in this order:
+They're hired like anybody else: a Microsoft 365 account each, a place on the org chart and somebody to report to. Start with three agents, a straight face and a $5 daily budget. Copy [pilot.yaml](src/boomer_clanks/companies/pilot.yaml), then follow **[the Microsoft 365 setup guide](docs/M365_SETUP.md)**. You'll need an Exchange admin who likes you. It goes in this order:
 
 1. `boomer doctor` checks that the app can reach its agents' mailboxes, and that it can't reach anyone else's.
 2. `boomer run` is a dry run. It reads the agents' real mail and sends nothing.

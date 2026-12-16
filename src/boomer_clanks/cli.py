@@ -10,7 +10,7 @@ import webbrowser
 from datetime import datetime, time
 from pathlib import Path
 
-from . import __version__
+from . import __version__, providers
 from .brains import ClaudeBrain, ScriptedBrain
 from .building import Building, weekday
 from .casework import new_text
@@ -76,7 +76,7 @@ def print_scoreboard(ledger: Ledger, meter: Meter | None = None) -> None:
   Word documents ............. {s['word_documents']}
   Files named FINAL .......... {s['files_named_final']}""")
     if meter:
-        print(f"  Claude calls ............... {meter.calls}\n  Cost ....................... ${meter.spent:.2f}")
+        print(f"  AI calls ................... {meter.calls}\n  Cost ....................... ${meter.spent:.2f}")
 
 
 def finish(args, company: Company, office: SimulatedOffice, ledger: Ledger, meter: Meter | None,
@@ -132,7 +132,11 @@ def staff(args) -> Company:
         company.knowledge, company.about = Path(args.knowledge).expanduser().resolve(), ""
     if args.budget:
         company.limits.daily_budget_usd = args.budget
-    args.workers = args.workers or max(32, len(company.agents) // 4)
+    brain = providers.choose(company, args.provider, args.model)
+    # One computer runs one model at a time, so a queue would only make everyone time out.
+    args.workers = args.workers or (1 if brain.local else max(32, len(company.agents) // 4))
+    if not brain.is_claude:
+        print(f"Asking {brain.name} for {company.model}. " + ("Loading it can take a minute." if brain.local else ""), flush=True)
     return company
 
 
@@ -268,11 +272,11 @@ def main(argv: list[str] | None = None) -> None:
     demo.add_argument("story", nargs="?", choices=["report", "stapler"], default="report",
                       help="a compliance report, or a stapler (default: report)")
     demo.set_defaults(run=cmd_demo)
-    inbox = commands.add_parser("inbox", help="give them work from a web page on this computer (needs Claude)")
+    inbox = commands.add_parser("inbox", help="give them work from a web page on this computer (needs an AI model, see docs/AI_SETUP.md)")
     inbox.add_argument("--port", type=int, default=8365)
     inbox.add_argument("--no-open", action="store_true", help="do not open a browser")
     inbox.set_defaults(run=cmd_inbox)
-    ask = commands.add_parser("ask", help="give them work from the command line (needs Claude)")
+    ask = commands.add_parser("ask", help="give them work from the command line (needs an AI model, see docs/AI_SETUP.md)")
     ask.add_argument("task", nargs="?", help="what you would write in the email. Leave it out to carry on with open work")
     ask.add_argument("--subject", default="")
     ask.add_argument("--attach", nargs="+", default=[], metavar="FILE")
@@ -285,7 +289,11 @@ def main(argv: list[str] | None = None) -> None:
     run.set_defaults(run=cmd_run)
     for command in (inbox, ask, run):
         command.add_argument("--knowledge", metavar="FOLDER", help="a folder of company documents they can look things up in")
-        command.add_argument("--budget", type=float, help="the most to spend on Claude, in USD")
+        command.add_argument("--budget", type=float, help="the most to spend on AI, in USD")
+        command.add_argument("--provider", default=os.environ.get("BOOMER_PROVIDER"),
+                             help=f"whose AI to use: {', '.join(providers.PROVIDERS)}, or the address of a server (default: claude)")
+        command.add_argument("--model", default=os.environ.get("BOOMER_MODEL"),
+                             help="the model everyone uses. With Claude, opus, sonnet or haiku will do")
         command.add_argument("--workers", type=int, help="how many agents can be busy at once (default: a quarter, at least 32)")
     for command in (inbox, ask):
         command.add_argument("--days", type=int, default=5, help="office days before they stop (default: 5)")

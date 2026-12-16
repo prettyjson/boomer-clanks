@@ -22,8 +22,9 @@ def test_the_stapler_day_runs_without_a_hitch(tmp_path, capsys):
     assert "⚠" not in out and "Meetings held .............. 4" in out
     assert (tmp_path / "S-Drive" / "Stapler Budget Tracker_v4_FINAL_FINAL.xlsx").exists()
     tracker = data_in(tmp_path / "office.html")["files"]["Stapler Budget Tracker_v4_FINAL_FINAL.xlsx"]["sheets"][0]["rows"]
-    assert tracker[-1][0]["v"] == "TOTAL" and tracker[-1][3]["v"] == 1229.4
-    assert tracker[-1][1]["v"] == 17.75
+    meetings, _, total = tracker[-3:]
+    assert (meetings[1]["v"], meetings[3]["v"]) == (17.75, "$0.02")
+    assert (total[0]["v"], total[3]["v"]) == ("TOTAL", "$22.42")
 
 
 @pytest.fixture(scope="module")

@@ -109,8 +109,9 @@ class Building:
         both += [m for m in self.office.mail[person.email].values() if self.log.tagged(m.subject) is item]
         return sorted(both, key=lambda m: m.sent)
 
-    def replay(self, note: str = "Simulated office, agents by Claude.") -> str:
-        return build_viewer(self.company, self.office.files, self.ledger, self.meter if self.meter.calls else None, note)
+    def replay(self) -> str:
+        return build_viewer(self.company, self.office.files, self.ledger, self.meter if self.meter.calls else None,
+                            f"Simulated office, agents by {self.company.model}.")
 
     def out_tray(self, item: Item) -> Path:
         title = re.sub(r"[^\w &,.()-]+", " ", item.title).strip(" .")[:60]

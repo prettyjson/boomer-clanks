@@ -144,7 +144,7 @@ async function refresh() {
   if (open === "waiting" && !state.waiting.length) open = state.requests.find(r => !before.has(r.id))?.id ?? state.requests[0]?.id ?? null;
   $("trouble").textContent = state.trouble;
   $("doing").textContent = `${state.now} at the office. ${state.working ? state.latest.at(-1) ?? "Somebody is reading your email." : "Everyone is caught up."}`;
-  $("money").textContent = `Claude so far: $${state.spent.toFixed(2)} of $${state.budget.toFixed(2)}`;
+  $("money").textContent = `AI bill so far: $${state.spent.toFixed(2)} of $${state.budget.toFixed(2)}`;
   draw();
 }
 (async function poll() { try { await refresh(); } catch (error) { fail(error); } setTimeout(poll, state.working ? 1500 : 4000); })();

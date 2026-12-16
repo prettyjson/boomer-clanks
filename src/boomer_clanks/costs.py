@@ -15,6 +15,9 @@ PRICES = {
     "claude-haiku-5-5": Price(input=0.10, output=0.50, cache_read=0.01, cache_write=0.125),
     "claude-fable-5-2": Price(input=8, output=40, cache_read=0.20, cache_write=10),
     "claude-opus-4-8": Price(input=5, output=25, cache_read=0.50, cache_write=6.25),
+    # DeepSeek's own rates as of 2026-12, at peak hours. They are half this the rest of the time.
+    "deepseek-flash": Price(input=0.30, output=1.20, cache_read=0.006, cache_write=0.30),
+    "deepseek-v4-pro": Price(input=1.32, output=3.96, cache_read=0.044, cache_write=1.32),
 }
 
 
@@ -54,7 +57,8 @@ class Meter:
                     "cache_write": attempt.cache_creation_input_tokens or 0,
                 }
                 self.tokens.update(counts)
-                cost += sum(n * getattr(price, kind) for kind, n in counts.items()) / 1e6
+                billed = getattr(attempt, "cost", None)  # OpenRouter says what it charged.
+                cost += billed if billed is not None else sum(n * getattr(price, kind) for kind, n in counts.items()) / 1e6
             self.calls += 1
             self.spent += cost
             self.by_agent[agent_id] += cost

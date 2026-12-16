@@ -55,7 +55,7 @@ def synthetic_company(size: int, flat: bool = False) -> Company:
               reports_to=None if flat or i == 0 else f"a{(i - 1) // SPAN}")
         for i in range(size)]
     return Company(
-        name="Benchmark & Sons", agents=agents,
+        name="Benchmark & Sons", agents=agents, model="claude-haiku-5-5",
         humans=[Human(id="pat", name="Pat Whitfield", title="The Human", email="pat@bench.example", owner=True)],
         limits=Limits(daily_budget_usd=1e9, replies_per_thread=10**9, pieces_per_request=10**9, levels_per_request=10**9),
         pace=Pace(follow_up_minutes=0 if flat else 45))
@@ -260,7 +260,7 @@ def run(size: int, flat: bool = False, workers: int = 32, replay: Path | None = 
 
     if replay:
         replay.write_text(build_viewer(company, graph.files, ledger, meter,
-                                       f"{size} agents, simulated. Cost is modelled, no AI was running."))
+                                       f"{size} agents, simulated. Cost modelled on Claude Haiku 5.5, no AI was running."))
     score = ledger.scoreboard()
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2**20 if sys.platform == "darwin" else 2**10)
     sent = Counter(e["who"] for e in ledger.entries if e["kind"] == "email")
@@ -316,14 +316,14 @@ def main(sizes: list[int], folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     print("Microsoft Graph is simulated with its published Outlook limits. Claude is a stand-in; costs are modelled.\n")
     print(f"{'agents':>7} {'wall':>7} {'answer by':>10} {'emails':>7} {'meetings':>9} {'files':>6} {'calls':>7} "
-          f"{'Opus 5.5':>10} {'Haiku 5.5':>10}")
+          f"{'Haiku 5.5':>10} {'per agent':>10} {'Opus 5.5':>10}")
     charted, results = [], []
     for size in sizes:
         row = run(size)
         results.append(row)
         print(f"{size:>7,} {row['wall_seconds']:>6}s {row['answered_at']:>10} {row['emails']:>7,} {row['meetings']:>9,} "
-              f"{row['files']:>6,} {row['claude_calls']:>7,} {row['cost_usd']['claude-opus-5-5']:>10,.2f} "
-              f"{row['cost_usd']['claude-haiku-5-5']:>10,.2f}", flush=True)
+              f"{row['files']:>6,} {row['claude_calls']:>7,} {row['cost_usd']['claude-haiku-5-5']:>10,.2f} "
+              f"{row['cost_usd']['claude-haiku-5-5'] / size:>10,.4f} {row['cost_usd']['claude-opus-5-5']:>10,.2f}", flush=True)
     print("\nSame question, sent to everyone at once, answered reply-all:")
     for size in (10, 25, 50, 100, 200):
         row = run(size, flat=True)

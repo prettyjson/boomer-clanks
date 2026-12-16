@@ -1,4 +1,4 @@
-"""Claude, doing a desk job."""
+"""Claude, or a model that can stand in for it, doing a desk job."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from contextlib import contextmanager
 
 import anthropic
 
-from .. import prompts
+from .. import prompts, providers
 from ..config import Agent, Company
 from ..costs import Meter
 from ..desk import Desk
@@ -25,7 +25,8 @@ def credentials():
     except TypeError as error:  # How the SDK reports that it found no credentials at all.
         if "authentication method" not in str(error):
             raise
-        raise SystemExit("No Claude credentials found. Run `ant auth login`, or set ANTHROPIC_API_KEY.") from error
+        raise SystemExit("No Claude credentials found. Run `ant auth login`, or set ANTHROPIC_API_KEY.\n"
+                         "To use another model, including a free one on this computer, see docs/AI_SETUP.md.") from error
     except anthropic.AuthenticationError as error:
         raise SystemExit("Claude did not accept the credentials. Run `ant auth login` again, or check ANTHROPIC_API_KEY.") from error
 
@@ -34,49 +35,85 @@ class ClaudeBrain:
     def __init__(self, company: Company, meter: Meter, client=None) -> None:
         self.company = company
         self.meter = meter
-        self.client = client or anthropic.Anthropic(max_retries=4)
+        self.provider = providers.find(company.provider)
+        self.client = client or self.provider.client()
         self.tools = tool_definitions()
-        # Tools render first and are identical for everyone, so the whole company shares this cache entry.
-        self.tools[-1]["cache_control"] = {"type": "ephemeral"}
+        if self.provider.is_claude:
+            # Tools render first and are identical for everyone, so the whole company shares this cache entry.
+            self.tools[-1]["cache_control"] = {"type": "ephemeral"}
         self._system = {a.id: prompts.system_prompt(a, company) for a in company.agents}
 
     def check_credentials(self) -> None:
-        """Looks the models up, which is free, so nobody types out a request for an office that cannot open."""
+        """So nobody types out a request for an office that cannot open."""
         for model in sorted({a.model or self.company.model for a in self.company.agents}):
-            try:
-                with credentials():
-                    self.client.models.retrieve(model)
-            except anthropic.NotFoundError as error:
-                raise SystemExit(f"This Claude account has no model called {model}. Check your company file.") from error
-            except anthropic.APIConnectionError as error:
-                raise SystemExit("Could not reach the Claude API. Check the internet connection.") from error
+            if self.provider.is_claude:
+                self._look_up(model)
+            else:
+                self._try_out(model)
+
+    def _look_up(self, model: str) -> None:
+        """Free."""
+        try:
+            with credentials():
+                self.client.models.retrieve(model)
+        except anthropic.NotFoundError as error:
+            raise SystemExit(f"This Claude account has no model called {model}. Check your company file.") from error
+        except anthropic.APIConnectionError as error:
+            raise SystemExit("Could not reach the Claude API. Check the internet connection.") from error
+
+    def _try_out(self, model: str) -> None:
+        """One short question, asked the way a real one would be. On this computer it also gets the model loaded."""
+        agent, them = self.company.intake, self.provider
+        try:
+            response = self._send(model, agent, [{"role": "user", "content": "Are you in yet? Just say yes."}], True)
+        except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as error:
+            raise SystemExit(f"{them.name} did not accept the API key in {them.key}.") from error
+        except anthropic.NotFoundError as error:
+            hint = f" Download it first: ollama pull {model}" if them.name == "Ollama" else ""
+            raise SystemExit(f"{them.name} has no model called {model}.{hint}") from error
+        except anthropic.APIStatusError as error:
+            raise SystemExit(f"{them.name} would not run {model}: {error.message}") from error
+        except anthropic.APIConnectionError as error:
+            raise SystemExit(f"Could not reach {them.name} at {them.url}. " + (
+                "Is it running?" if them.local else "Check the internet connection.")) from error
+        self.meter.charge(agent.id, model, response.usage)
+        room = providers.ollama_room(them, model) if them.name == "Ollama" else None
+        if room and room < providers.ROOM:
+            raise SystemExit(f"Ollama is giving {model} room for {room:,} tokens, and a job needs at least {providers.ROOM:,}. "
+                             "Raise the context length in Ollama's settings, or quit it and run: "
+                             "OLLAMA_CONTEXT_LENGTH=64000 ollama serve")
 
     def wants_shift(self, agent, now) -> bool:
         return False
 
+    def _send(self, model: str, agent: Agent, messages: list[dict], use_tools: bool):
+        if not self.provider.is_claude:
+            # Only what every server understands. `tool_choice` is not on that list, so no tools means not sending any.
+            return self.client.messages.create(model=model, max_tokens=16_000, system=self._system[agent.id], messages=messages,
+                                               **({"tools": self.tools} if use_tools else {}))
+        extra = {"betas": [FALLBACK_BETA], "fallbacks": "default"} if model.startswith(HAS_FALLBACK) else {}
+        with credentials():
+            return self.client.beta.messages.create(
+                model=model,
+                max_tokens=16_000,
+                system=self._system[agent.id],
+                tools=self.tools,
+                tool_choice={"type": "auto" if use_tools else "none"},
+                messages=messages,
+                cache_control={"type": "ephemeral"},
+                output_config={"effort": agent.effort or self.company.effort},
+                **extra,
+            )
+
     def _call(self, agent: Agent, messages: list[dict], use_tools: bool = True):
         self.meter.check()
         model = agent.model or self.company.model
-        extra = {}
-        if model.startswith(HAS_FALLBACK):
-            extra = {"betas": [FALLBACK_BETA], "fallbacks": "default"}
         try:
-            with credentials():
-                response = self.client.beta.messages.create(
-                    model=model,
-                    max_tokens=16_000,
-                    system=self._system[agent.id],
-                    tools=self.tools,
-                    tool_choice={"type": "auto" if use_tools else "none"},
-                    messages=messages,
-                    cache_control={"type": "ephemeral"},
-                    output_config={"effort": agent.effort or self.company.effort},
-                    **extra,
-                )
+            response = self._send(model, agent, messages, use_tools)
         except anthropic.APIStatusError as error:
-            raise ShiftFailed(f"Claude API error {error.status_code}: {error.message}") from error
+            raise ShiftFailed(f"{self.provider.name} API error {error.status_code}: {error.message}") from error
         except anthropic.APIConnectionError as error:
-            raise ShiftFailed("could not reach the Claude API") from error
+            raise ShiftFailed(f"could not reach {self.provider.name}") from error
         self.meter.charge(agent.id, model, response.usage)
         return response
 
