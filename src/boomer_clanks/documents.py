@@ -2,23 +2,29 @@
 
 from __future__ import annotations
 
-import ast
+import bisect
 import io
 import itertools
-import operator
 import re
+import zipfile
+from collections import defaultdict
 from collections.abc import Callable, Iterator
+from datetime import date, datetime
+from typing import Literal
 
 from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Pt
 from docx.table import Table
 from docx.text.paragraph import Paragraph
+from lxml import etree
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
-from openpyxl.utils import get_column_letter, range_boundaries
+from openpyxl.utils import get_column_letter
 
-Cell = str | int | float | bool | None
+from .formulas import Calculator, FormulaError, Unsupported, for_excel, serial
+
+Cell = str | int | float | bool | date | None
 
 _FORBIDDEN_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]|^\.|\.$|^\s|\s$')
 _FORBIDDEN_FORMULA = re.compile(
@@ -56,20 +62,33 @@ def check_cell(value: Cell) -> Cell:
 
 # Excel
 
+FORMATS = {"currency": "$#,##0.00", "percent": "0.0%", "number": "#,##0", "decimal": "#,##0.00", "date": "yyyy-mm-dd"}
+Format = Literal["currency", "percent", "number", "decimal", "date"]
 
-def build_workbook(sheets: list[tuple[str, list[list[Cell]]]], font: str = "Calibri") -> bytes:
+
+def build_workbook(sheets: list[tuple[str, list[list[Cell]]]], font: str = "Calibri",
+                   formats: dict[str, dict[str, str]] | None = None) -> bytes:
+    """`formats` maps a sheet title to {"C": "currency", "B7": "percent"}."""
     book = Workbook()
     book.remove(book.active)
     for title, rows in sheets:
-        sheet = book.create_sheet(re.sub(r"[\\/*?:\[\]]", "-", title)[:31] or "Sheet1")
+        sheet = book.create_sheet(sheet_title(title))
         for row in rows:
             sheet.append([check_cell(v) for v in row])
-        _format(sheet, font)
+        _format(sheet, font, (formats or {}).get(title, {}))
     return _save(book)
 
 
+def sheet_title(title: str) -> str:
+    return re.sub(r"[\\/*?:\[\]]", "-", title)[:31].strip("'") or "Sheet1"
+
+
+def sheet_names(content: bytes) -> list[str]:
+    return load_workbook(io.BytesIO(content), read_only=True).sheetnames
+
+
 def edit_workbook(content: bytes, sheet: str | None, append: list[list[Cell]], cells: dict[str, Cell],
-                  font: str = "Calibri") -> bytes:
+                  font: str = "Calibri", formats: dict[str, str] | None = None) -> bytes:
     book = load_workbook(io.BytesIO(content))
     if sheet and sheet not in book.sheetnames:
         raise ValueError(f"no sheet called {sheet!r}. Sheets: {', '.join(book.sheetnames)}")
@@ -80,124 +99,167 @@ def edit_workbook(content: bytes, sheet: str | None, append: list[list[Cell]], c
         target[ref.upper()] = check_cell(value)
     for row in append:
         target.append([check_cell(v) for v in row])
-    _format(target, font)
+    _format(target, font, formats or {})
     return _save(book)
 
 
-def _format(sheet, font: str) -> None:
+def _format(sheet, font: str, formats: dict[str, str]) -> None:
     yellow = PatternFill("solid", fgColor="FFFF00")
+    plain, bold = Font(name=font, size=11), Font(name=font, size=11, bold=True)
+    styles = {}
+    for where, kind in formats.items():
+        if not re.fullmatch(r"[A-Za-z]{1,3}([1-9]\d{0,5})?", where):
+            raise ValueError(f"{where!r} is not a column or a cell")
+        styles[where.upper()] = FORMATS[kind]
+    widths: dict[int, int] = {}
     for row in sheet.iter_rows():
         for cell in row:
-            cell.font = Font(name=font, size=11, bold=cell.row == 1)
-            if cell.row == 1 and cell.value is not None:
+            cell.font = bold if cell.row == 1 else plain
+            if cell.value is None:
+                continue
+            if cell.row == 1:
                 cell.fill = yellow
                 cell.alignment = Alignment(wrap_text=True, vertical="top")
-    for index, column in enumerate(sheet.iter_cols(), start=1):
-        longest = max((len(str(c.value)) for c in column if c.value is not None), default=8)
-        sheet.column_dimensions[get_column_letter(index)].width = min(max(longest + 2, 10), 60)
+            elif style := styles.get(cell.coordinate) or styles.get(cell.column_letter):
+                cell.number_format = style
+            elif isinstance(cell.value, date):
+                cell.number_format = FORMATS["date"]
+            if cell.data_type != "f":
+                widths[cell.column] = max(widths.get(cell.column, 0), len(str(cell.value)))
+    for column in range(1, sheet.max_column + 1):
+        sheet.column_dimensions[get_column_letter(column)].width = min(max(widths.get(column, 0) + 2, 12), 60)
     sheet.freeze_panes = "A2"
 
 
 def _save(book: Workbook) -> bytes:
-    buffer = io.BytesIO()
+    """Refuses a workbook with a broken formula, and stores each result beside its formula.
+
+    Without the stored results, Protected View, phones and email previews show blanks where the totals should be.
+    """
+    calculator = Calculator(book)
+    if problems := calculator.problems():
+        raise ValueError("not saved, because these formulas need fixing: " + "; ".join(problems[:8])
+                         + (f"; and {len(problems) - 8} more" if len(problems) > 8 else ""))
+    results = []
+    for sheet in book.worksheets:
+        cells = {}
+        for row in sheet.iter_rows():
+            for cell in row:
+                if cell.data_type == "f":
+                    cells[cell.coordinate] = _settle(calculator.cell(sheet, cell.row, cell.column))
+                    cell.value = for_excel(cell.value)
+        results.append(cells)
+    book.calculation.fullCalcOnLoad = True
+    buffer, finished = io.BytesIO(), io.BytesIO()
     book.save(buffer)
-    return buffer.getvalue()
+    with zipfile.ZipFile(buffer) as before, zipfile.ZipFile(finished, "w", zipfile.ZIP_DEFLATED) as after:
+        for item in before.infolist():
+            data = before.read(item)
+            match = re.fullmatch(r"xl/worksheets/sheet(\d+)\.xml", item.filename)
+            if match and results[int(match[1]) - 1]:
+                data = _store_results(data, results[int(match[1]) - 1])
+            after.writestr(item, data)
+    return finished.getvalue()
+
+
+def _store_results(xml: bytes, results: dict[str, Cell]) -> bytes:
+    root = etree.fromstring(xml)
+    for cell in root.iter(f"{{{root.nsmap[None]}}}c"):
+        if cell.get("r") not in results:
+            continue
+        value = results[cell.get("r")]
+        holder = cell.find("{*}v")
+        if holder is None:
+            holder = etree.SubElement(cell, f"{{{root.nsmap[None]}}}v")
+        cell.attrib.pop("t", None)
+        if isinstance(value, bool):
+            cell.set("t", "b")
+            holder.text = str(int(value))
+        elif isinstance(value, str):
+            cell.set("t", "str")
+            holder.text = value
+        else:
+            holder.text = repr(serial(value) if isinstance(value, date) else value)
+    return etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+
+
+def _settle(value: Cell) -> Cell:
+    """Drop the dust that binary arithmetic leaves after the tenth decimal."""
+    if isinstance(value, float):
+        value = round(value, 10)
+        return int(value) if value.is_integer() and abs(value) < 1e15 else value
+    return value
 
 
 def read_workbook(content: bytes) -> dict[str, list[list[tuple[Cell, str | None]]]]:
-    """Each cell as (value, formula). A formula too fancy to work out has itself as its value."""
-    book = load_workbook(io.BytesIO(content))
-    return {
-        sheet.title: [[_evaluate(sheet, c.coordinate) for c in row] for row in sheet.iter_rows()]
-        for sheet in book.worksheets
-    }
+    """Each cell as (value, formula), using the stored result when there is one."""
+    book, stored = load_workbook(io.BytesIO(content)), load_workbook(io.BytesIO(content), data_only=True)
+    calculator = Calculator(book)
 
+    def read(sheet, cell) -> tuple[Cell, str | None]:
+        if cell.data_type != "f":
+            return cell.value, None
+        formula = str(cell.value).replace("_xlfn.", "")
+        value = stored[sheet.title][cell.coordinate].value
+        if value is None:
+            try:
+                value = calculator.cell(sheet, cell.row, cell.column)
+            except (FormulaError, Unsupported):
+                value = formula
+        return _settle(value), formula
 
-_OPERATORS = {
-    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
-    ast.USub: operator.neg, ast.UAdd: operator.pos,
-}
-_FUNCTIONS = {
-    "SUM": sum, "MIN": min, "MAX": max, "COUNT": len, "AVERAGE": lambda v: sum(v) / len(v),
-}
-
-
-def _evaluate(sheet, ref: str, seen: frozenset[str] = frozenset()) -> tuple[Cell, str | None]:
-    value = sheet[ref].value
-    if not (isinstance(value, str) and value.startswith("=")):
-        return value, None
-    try:
-        if ref in seen:
-            raise ValueError("circular reference")
-        return round(_solve(sheet, value[1:], seen | {ref}), 10), value
-    except (ValueError, SyntaxError, TypeError, ZeroDivisionError, RecursionError):
-        return value, value
-
-
-def _solve(sheet, formula: str, seen: frozenset[str]) -> float:
-    values: dict[str, list[float]] = {}
-
-    def capture(match: re.Match) -> str:
-        key = f"_r{len(values)}"
-        first, last = match["first"].replace("$", ""), (match["last"] or "").replace("$", "")
-        if last:
-            left, top, right, bottom = range_boundaries(f"{first}:{last}")
-            if (right - left + 1) * (bottom - top + 1) > 10_000:
-                raise ValueError("range too large")
-            refs = [f"{get_column_letter(c)}{r}" for r in range(top, bottom + 1) for c in range(left, right + 1)]
-        else:
-            refs = [first]
-        found = [_evaluate(sheet, r, seen)[0] for r in refs]
-        numbers = [v for v in found if isinstance(v, int | float) and not isinstance(v, bool)]
-        if not last and not numbers:
-            if found[0] is not None:
-                raise ValueError("not a number")
-            numbers = [0]
-        values[key] = numbers
-        return key
-
-    text = re.sub(r"(?P<first>\$?[A-Z]{1,3}\$?\d+)(?::(?P<last>\$?[A-Z]{1,3}\$?\d+))?", capture, formula)
-
-    def visit(node) -> float | list[float]:
-        match node:
-            case ast.Expression(body=body):
-                return visit(body)
-            case ast.Constant(value=int() | float() as number):
-                return number
-            case ast.Name(id=name) if name in values:
-                return values[name][0] if len(values[name]) == 1 else values[name]
-            case ast.BinOp(left=left, op=op, right=right) if type(op) in _OPERATORS:
-                return _OPERATORS[type(op)](visit(left), visit(right))
-            case ast.UnaryOp(op=op, operand=operand) if type(op) in _OPERATORS:
-                return _OPERATORS[type(op)](visit(operand))
-            case ast.Call(func=ast.Name(id=name), args=args) if name.upper() in _FUNCTIONS:
-                flat: list[float] = []
-                for arg in args:
-                    result = visit(arg)
-                    flat.extend(result if isinstance(result, list) else [result])
-                return _FUNCTIONS[name.upper()](flat)
-        raise ValueError("unsupported formula")
-
-    result = visit(ast.parse(text, mode="eval"))
-    if isinstance(result, list):
-        raise ValueError("a range is not a number")
-    return result
+    return {s.title: [[read(s, c) for c in row] for row in s.iter_rows()] for s in book.worksheets}
 
 
 def workbook_text(content: bytes) -> str:
+    return "\n".join(f"[Sheet: {title}]\n{rows_text(rows)}" for title, rows in read_workbook(content).items())
+
+
+def rows_text(rows: list[list[tuple[Cell, str | None]]]) -> str:
+    return "\n".join(
+        f"{number}: " + " | ".join("" if v is None else f"{_show(v)} ({f})" if f and f != v else _show(v) for v, f in row)
+        for number, row in enumerate(rows, start=1))
+
+
+def odd_ones_out(rows: list[list[tuple[Cell, str | None]]]) -> list[tuple[str, list[int]]]:
+    """Cells that break the pattern of a filled-down column, where overrides like to hide."""
+    found = []
+    for column in range(max(map(len, rows), default=0)):
+        patterns: dict[str, list[int]] = defaultdict(list)
+        for number, row in enumerate(rows[1:], start=2):
+            value, formula = row[column] if column < len(row) else (None, None)
+            pattern = re.sub(rf"(?<=[A-Za-z]){number}\b", "#", formula) if formula else "" if value is None else "typed"
+            patterns[pattern].append(number)
+        usual = max(patterns, key=lambda p: len(patterns[p]), default="")
+        odd = sorted(n for p, numbers in patterns.items() if p != usual for n in numbers)
+        if usual.startswith("=") and len(patterns[usual]) >= 10 and odd:
+            found.append((get_column_letter(column + 1), odd))
+    return found
+
+
+def _show(value: Cell) -> str:
+    return value.date().isoformat() if isinstance(value, datetime) else str(value)
+
+
+def calculated(content: bytes) -> str:
+    """The results of every formula, for the person who just wrote them."""
     lines = []
     for title, rows in read_workbook(content).items():
-        lines.append(f"[Sheet: {title}]")
+        if sum(any(f for _, f in row) for row in rows) > 60:
+            lines.append(f"{title}: calculated columns filled in, no errors.")
+            continue
         for number, row in enumerate(rows, start=1):
-            shown = ["" if v is None else f"{v} ({f})" if f and f != v else str(v) for v, f in row]
-            lines.append(f"{number}: " + " | ".join(shown))
-    return "\n".join(lines)
+            found = [f"{get_column_letter(i)}{number}={_show(v)}" for i, (v, f) in enumerate(row, start=1) if f]
+            if found:
+                label = next((str(v) for v, f in row if isinstance(v, str) and not f), "")
+                lines.append(f"{title}, {label or f'row {number}'}: " + ", ".join(found))
+    return "\n".join(lines[:60]) + (f"\n... and {len(lines) - 60} more rows of formulas" if len(lines) > 60 else "")
 
 
 # Word
 
 
-def build_document(title: str, text: str, author: str, company: str, font: str = "Calibri") -> bytes:
+def build_document(title: str, text: str, author: str, company: str, font: str = "Calibri", by_agent: bool = True) -> bytes:
     """Light markdown in (#, ##, -, | tables |), Word document out."""
     doc = Document()
     doc.core_properties.author = author
@@ -211,7 +273,7 @@ def build_document(title: str, text: str, author: str, company: str, font: str =
             fonts.attrib.pop(qn(attribute), None)
     doc.styles["Normal"].font.size = Pt(11)
     doc.sections[0].header.paragraphs[0].text = f"{company}  |  INTERNAL USE ONLY"
-    doc.sections[0].footer.paragraphs[0].text = f"Prepared by {author} (AI agent). Please consider the environment before printing this document."
+    doc.sections[0].footer.paragraphs[0].text = f"Prepared by {author}{' (AI agent)' if by_agent else ''}. Please consider the environment before printing this document."
     doc.add_heading(title, level=0)
     table: list[list[str]] = []
 
@@ -247,6 +309,48 @@ def build_document(title: str, text: str, author: str, company: str, font: str =
     buffer = io.BytesIO()
     doc.save(buffer)
     return buffer.getvalue()
+
+
+PLACEHOLDER = re.compile(r"\b(TBD|TODO|TKTK|XXX?|lorem ipsum)\b|\[(insert|placeholder|name|date|number|amount)[^\]]*\]", re.I)
+# Dates, versions, request numbers and section numbers are not figures anybody calculated.
+_NOT_FIGURES = re.compile(
+    r"\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4}|WR-\d+\S*|\bQ[1-4]\b|\bFY\s?\d+|[A-Za-z]+-?\d[\w-]*|"
+    r"(?:section|policy|page|item|table|clause|step|version|no\.|§)\s*\d[\d.]*|"
+    r"(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:,\s*\d{4})?|"
+    r"\b(?:19|20)\d{2}\b|\b\d{1,2}:\d{2}\b", re.I)
+
+
+def figures(text: str) -> list[str]:
+    """Numbers in prose that somebody must have counted or calculated."""
+    cleaned = _NOT_FIGURES.sub(" ", re.sub(r"\[[^\]]*\.(?:xlsx|csv|docx|pdf|pptx|txt|md)\]", " ", text))
+    return list(dict.fromkeys(m[0].strip() for m in re.finditer(r"\$?\d[\d,]*(?:\.\d+)?%?", cleaned)))
+
+
+def unsupported_figures(text: str, sources: list[str], numbers: set[float]) -> list[str]:
+    """Figures that appear in none of the sources, allowing for rounding and for percentages stored as fractions."""
+    known = set(numbers)
+    for source in sources:
+        for found in re.findall(r"-?\d[\d,]*(?:\.\d+)?", source):
+            try:
+                known.add(abs(float(found.replace(",", ""))))
+            except ValueError:
+                continue
+    ordered = sorted(known)
+
+    def near(value: float, slack: float) -> bool:
+        at = bisect.bisect_left(ordered, value - slack)
+        return at < len(ordered) and ordered[at] <= value + slack
+
+    missing = []
+    for figure in figures(text):
+        bare = figure.strip("$%").replace(",", "")
+        value, digits = float(bare), len(bare.partition(".")[2])
+        slack = 0.5 * 10 ** -digits + 1e-9
+        if value <= 1 and not digits:
+            continue
+        if not (near(value, slack) or (figure.endswith("%") and near(value / 100, slack / 100))):
+            missing.append(figure)
+    return missing
 
 
 def plain_text(text: str) -> str:

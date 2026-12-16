@@ -7,7 +7,7 @@ import os
 import sys
 import threading
 import webbrowser
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 from . import __version__
@@ -17,14 +17,15 @@ from .costs import Meter
 from .ledger import Ledger
 from .office.simulated import SimulatedOffice
 from .pace import SimulatedClock, WallClock
+from .records import FolderShelf, Records
 from .workday import State, Workday
 
 OUTPUT = Path("office-output")
 
 
-def weekday(company: Company) -> datetime:
-    """Today, or the next day anybody would be at work."""
-    day = datetime.now(company.tz).date()
+def weekday(company: Company, day: date | None = None) -> datetime:
+    """That day or today, or the next day anybody would be at work."""
+    day = day or datetime.now(company.tz).date()
     while day.weekday() > 4:
         day += timedelta(days=1)
     return datetime.combine(day, company.opens, company.tz)
@@ -47,6 +48,14 @@ def narrator(company: Company):
             "edit": lambda: f"💾 {who} edited {entry['name']}",
             "decline": lambda: f"📅 {who} declined a meeting: {entry['reason']}",
             "held": lambda: f"✋ {who}'s mail from outside the directory was held for a person",
+            "assign": lambda: f"📋 {who} gave {people([entry['to']])} {entry['item']}: {entry['title']}",
+            "submit": lambda: f"📥 {who} sent {entry['item']} to {people([entry['to']])} to check",
+            "review": lambda: f"{'✅' if entry['approved'] else '↩ '} {who} {'approved' if entry['approved'] else 'sent back'} "
+                              f"{entry['item']}: {entry['notes'].splitlines()[0]}",
+            "ask": lambda: f"❓ {who} has a question about {entry['item']}",
+            "deliver": lambda: f"📦 {who} DELIVERED {entry['item']} to {people([entry['to']])}: "
+                               f"{', '.join(entry['files']) or 'by email'}",
+            "stuck": lambda: f"⚠  {entry['item']} has stalled with {who}",
             "problem": lambda: f"⚠  {who}: {entry['error']}",
             "gave_up": lambda: f"⚠  {who} gave up on: {', '.join(entry['subjects'])}",
             "refused": lambda: f"⚠  {who} would rather not",
@@ -62,6 +71,8 @@ def print_scoreboard(ledger: Ledger, meter: Meter | None = None) -> None:
     s = ledger.scoreboard()
     print(f"""
   END OF DAY REPORT
+  Requests delivered ......... {s['delivered']} of {s['requests']}
+  Checks by a second agent ... {s['checked']} ({s['sent_back']} sent back)
   Emails sent ................ {s['emails']}
   ...to more than one person . {s['emails_to_multiple_people']}
   Meetings held .............. {s['meetings']}
@@ -89,11 +100,13 @@ def finish(args, company: Company, office: SimulatedOffice, ledger: Ledger, mete
 
 def cmd_demo(args) -> None:
     company = load_company("consolidated")
-    clock = SimulatedClock(weekday(company))
-    brain = ScriptedBrain(COMPANIES / "consolidated.script")
+    company.pace.follow_up_minutes = 0  # Scripted agents do not forget.
+    brain = ScriptedBrain(COMPANIES / f"{args.story}.script")
+    clock = SimulatedClock(weekday(company, brain.date))
     ledger = Ledger(echo=narrator(company))
     office = SimulatedOffice(clock.now)
-    day = Workday(company, office, brain, ledger, clock, workers=1)
+    cabinet = Records(FolderShelf(company.knowledge))
+    day = Workday(company, office, brain, ledger, clock, workers=1, cabinet=cabinet)
     pending = list(brain.mail_from_humans)
 
     def deliver(_=None) -> None:
@@ -202,6 +215,8 @@ def main(argv: list[str] | None = None) -> None:
     commands = parser.add_subparsers(dest="command", required=True)
 
     demo = commands.add_parser("demo", help="watch a scripted day (no API key, no tenant)")
+    demo.add_argument("story", nargs="?", choices=["report", "stapler"], default="report",
+                      help="a compliance report, or a stapler (default: report)")
     demo.set_defaults(run=cmd_demo)
     run = commands.add_parser("run", help="run the agents with Claude")
     run.add_argument("task", nargs="?", help="what you would email the boss (simulated office only)")

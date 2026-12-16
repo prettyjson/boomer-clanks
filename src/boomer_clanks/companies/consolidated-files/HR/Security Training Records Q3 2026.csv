@@ -1,0 +1,161 @@
+Employee ID,Name,Department,Status,Hire Date,Completed
+1001,Arthur Dunning,Customer Service,Active,1988-04-04,2026-10-01
+1002,Norman Fenton,IT,Active,1988-04-17,2026-08-17
+1003,Alice Kessler,Procurement,Active,1988-08-23,2026-09-10
+1004,Glenn Rourke,Operations,Active,1988-10-06,2026-09-01
+1005,Jerry Lomax,Operations,Active,1988-10-08,2026-07-26
+1006,Eileen Vickers,Human Resources,Active,1989-06-23,2026-09-22
+1007,Joanne Ellery,Facilities,Active,1989-07-19,2026-08-27
+1008,Dennis Rourke,IT,Active,1989-09-08,2026-08-25
+1009,Ralph Mercer,Legal,Terminated,1990-01-30,
+1010,Sharon Zeller,Customer Service,Active,1990-02-11,
+1011,Doug Henning,Procurement,Active,1990-04-03,2026-08-30
+1012,Roger Upton,Accounting,Active,1990-04-07,2026-08-14
+1013,Sharon Bascom,Accounting,On leave,1990-06-03,2026-09-20
+1014,Carol Ivers,Legal,Active,1990-06-03,2026-09-20
+1015,Vernon Farley,IT,Active,1990-12-24,2026-08-02
+1016,Ron Kowalczyk,Operations,Active,1991-05-28,
+1017,Darlene Mercer,Sales,Active,1991-09-25,2026-08-12
+1018,Carol Upton,Facilities,Active,1992-01-01,2026-09-24
+1019,Lois Eckhart,Customer Service,Active,1992-02-19,2026-08-20
+1020,Nancy Fenton,IT,Active,1992-08-13,2026-09-19
+1021,Lois Vickers,Customer Service,Active,1992-11-27,2026-07-07
+1022,Rhonda Mercer,IT,Active,1993-04-16,2026-07-05
+1023,Beverly Colby,Operations,Active,1993-06-11,2026-08-21
+1024,Marvin Abbott,Customer Service,Active,1993-07-16,2026-09-29
+1025,Frank Pruett,Operations,Active,1993-11-05,2026-08-17
+1026,Arthur Nolan,Operations,Active,1994-03-09,2026-09-09
+1027,Joanne Rourke,Procurement,Active,1994-04-10,2026-08-20
+1028,Beverly Upton,Human Resources,Active,1994-04-18,2026-09-23
+1029,Opal Dunning,Facilities,Active,1995-03-21,2026-07-02
+1030,Sharon Tibbs,Legal,Active,1995-12-10,2026-08-01
+1031,Marvin Sayles,Human Resources,Active,1996-01-25,2026-09-06
+1032,Beverly Zeller,IT,Active,1996-05-01,2026-09-03
+1033,Frank Hadley,Human Resources,Active,1996-05-08,2026-07-24
+1034,Nancy Weller,Sales,Active,1996-08-11,2026-07-20
+1035,Irene Rourke,Legal,Active,1997-01-04,2026-07-16
+1036,Cliff Sayles,IT,Active,1997-01-31,2026-08-23
+1037,Carol Jessup,Legal,Active,1997-05-23,2026-07-04
+1038,Ralph Ellery,Procurement,Active,1997-08-01,
+1039,Theresa Dorsey,IT,Active,1997-12-20,2026-09-06
+1040,Roger Ivers,Legal,On leave,1997-12-27,
+1041,Opal Yost,Sales,Active,1998-09-30,2026-09-11
+1042,Bruce Kessler,Legal,Active,1998-11-21,2026-07-30
+1043,Howard Baxter,Operations,Active,1999-02-26,2026-07-28
+1044,Wayne Quigley,Procurement,Active,1999-03-20,2026-09-03
+1045,Phyllis Grant,Legal,Active,1999-05-26,2026-08-16
+1046,Wanda Zeller,Customer Service,Active,1999-06-18,2026-08-28
+1047,Gary Pruitt,Accounting,Active,1999-11-25,2026-07-12
+1048,Gail Weller,IT,Active,1999-12-10,2026-07-20
+1049,Barb Tillman,Human Resources,Active,2000-01-01,2026-07-15
+1050,Darlene Dunning,Human Resources,Active,2000-01-28,2026-07-15
+1051,Theresa Osgood,Human Resources,Active,2000-04-19,2026-08-08
+1052,Leonard Quigley,IT,Active,2000-06-01,2026-07-02
+1053,Darlene Weller,Facilities,Terminated,2000-08-30,
+1054,Alice Crandall,Customer Service,Active,2001-04-02,2026-09-18
+1055,Jerry Dorsey,Operations,Active,2001-06-26,2026-07-28
+1056,Theresa Ellery,Sales,Active,2001-10-30,2026-07-23
+1057,Maureen Bascom,Accounting,Terminated,2001-11-25,
+1058,Dennis Pruett,Facilities,Active,2002-03-03,2026-09-15
+1059,Jerry Baxter,IT,Active,2002-03-11,2026-09-16
+1060,Opal Lomax,Facilities,Active,2002-03-30,2026-08-15
+1061,Marvin Osgood,Sales,Active,2002-05-15,2026-08-25
+1062,Maureen Dorsey,IT,Active,2002-09-27,2026-09-28
+1063,Earl Weller,Human Resources,Terminated,2002-10-15,
+1064,Laverne Osgood,Facilities,Active,2003-01-12,2026-09-10
+1065,Stanley Eckhart,Human Resources,Active,2003-03-11,2026-09-09
+1066,Jerry Rourke,Sales,Active,2003-03-13,2026-07-03
+1067,Earl Lomax,Sales,Active,2003-03-23,2026-08-23
+1068,Harriet Abbott,Facilities,Active,2003-07-13,2026-07-02
+1069,Glenn Osgood,Operations,Active,2004-01-13,2026-07-09
+1070,Bruce Lomax,Operations,Active,2004-02-25,2026-08-31
+1071,Norman Hadley,Accounting,Active,2004-06-16,2026-07-22
+1072,Nancy Rourke,Human Resources,Active,2005-01-08,2026-08-24
+1073,Theresa Gorman,Sales,Active,2005-10-10,
+1074,Harriet Weller,Sales,Active,2006-02-20,2026-07-12
+1075,Wanda Osgood,Procurement,Terminated,2006-09-07,2026-09-14
+1076,Arthur Pruett,Procurement,Active,2006-10-13,2026-08-24
+1077,Craig Lund,Operations,Active,2007-03-05,2026-08-05
+1078,Arthur Colby,Customer Service,Active,2007-08-26,2026-09-19
+1028,Beverly Upton,Human Resources,Active,1994-04-18,2026-09-23
+1090,Cliff Crandall,Human Resources,Active,2010-01-07,2026-08-03
+1079,Alice Yost,Procurement,Active,2007-10-22,2026-07-26
+1080,Frank Dorsey,Accounting,Active,2007-12-09,2026-07-25
+1081,Glenn Pruett,Procurement,Active,2008-01-22,2026-09-18
+1082,Carol Farley,Procurement,Active,2008-04-11,2026-09-05
+1083,Lois Colby,Accounting,Active,2008-08-27,2026-08-28
+1084,Pamela Baxter,IT,Active,2009-01-04,2026-09-09
+1085,Nancy Yost,Human Resources,Active,2009-01-06,2026-07-12
+1086,Gail Crandall,Accounting,Active,2009-02-04,2026-07-13
+1087,Laverne Quigley,Sales,Active,2009-02-08,2026-07-04
+1088,Norman Osgood,Legal,Active,2009-02-15,2026-07-01
+1089,Carol Baxter,Operations,Active,2009-08-08,2026-09-21
+1090,Cliff Crandall,Human Resources,Active,2010-01-07,2026-08-03
+1091,Leonard Fenton,IT,Terminated,2010-01-25,
+1092,Yvonne Fenton,Customer Service,Active,2010-06-01,2026-07-01
+1093,Opal Sayles,Procurement,Active,2010-09-18,2026-07-19
+1094,Theresa Zeller,Customer Service,On leave,2010-10-14,
+1095,Walter Fenton,Legal,Active,2012-01-05,2026-07-25
+1096,Eileen Hadley,IT,Active,2012-04-13,2026-08-17
+1097,Yvonne Ellery,Procurement,Terminated,2012-07-04,
+1098,Darlene Lomax,Customer Service,Active,2012-07-23,2026-07-03
+1099,Keith Hadley,Legal,Active,2012-08-31,2026-09-13
+1100,Earl Mercer,Sales,Terminated,2012-09-28,2026-07-31
+1101,Eileen Rourke,Customer Service,Active,2012-10-20,2026-09-06
+1102,Diane Hadley,Facilities,Active,2013-02-24,2026-08-04
+1103,Norman Eckhart,Operations,Active,2013-03-22,2026-07-09
+1104,Marvin Farley,Sales,Active,2013-09-25,2026-09-11
+1105,Joanne Upton,Facilities,Active,2014-05-22,2026-07-30
+1106,Alice Sayles,Sales,Active,2014-10-06,2026-08-22
+1107,Leonard Pruett,Accounting,Active,2015-03-05,2026-09-15
+1108,Yvonne Vickers,Customer Service,Active,2015-06-16,2026-09-07
+1109,Carol Osgood,Customer Service,Active,2015-09-13,2026-09-09
+1110,Laverne Hadley,Human Resources,Active,2015-12-08,2026-08-15
+1111,Wanda Kessler,Human Resources,Active,2016-01-13,2026-07-04
+1112,Frank Nolan,Sales,Active,2016-01-14,2026-07-14
+1113,Rhonda Upton,Procurement,Active,2016-04-11,2026-09-18
+1114,Yvonne Hadley,Human Resources,Terminated,2017-03-05,
+1115,Joanne Weller,Sales,Active,2017-04-06,2026-09-26
+1116,Earl Sayles,Operations,Active,2017-05-04,2026-07-20
+1117,Tom Becker,Accounting,Active,2017-07-24,2026-08-25
+1118,Sharon Sayles,Procurement,Active,2017-12-31,2026-08-15
+1119,Glenn Hadley,Facilities,Active,2018-01-18,2026-07-01
+1120,Yvonne Rourke,Accounting,Active,2018-05-01,2026-07-18
+1121,Roger Rourke,Procurement,Active,2018-08-14,2026-08-09
+1122,Harriet Kessler,Facilities,Active,2018-10-06,2026-08-05
+1123,Beverly Mercer,Procurement,Active,2018-10-09,2026-08-30
+1124,Opal Baxter,Legal,Active,2018-10-21,2026-10-01
+1125,Darlene Farley,Sales,Active,2019-01-25,2026-07-08
+1126,Diane Vickers,Procurement,Active,2019-02-12,2026-07-10
+1127,Glenn Zeller,Accounting,Active,2019-08-17,2026-07-10
+1128,Dale Stokes,IT,Active,2020-02-29,2026-08-29
+1129,Theresa Farley,Human Resources,Active,2020-05-10,
+1130,Frank Gorman,Accounting,Active,2020-05-16,2026-09-30
+1131,Alice Weller,Customer Service,Active,2020-08-18,2026-08-09
+1132,Alice Quigley,Accounting,Active,2020-10-21,2026-07-05
+1133,Earl Osgood,Legal,Active,2021-04-03,2026-07-01
+1134,Harriet Colby,Procurement,Active,2021-06-05,2026-07-13
+1135,Irene Osgood,Customer Service,Active,2021-06-07,2026-07-28
+1136,Dennis Weller,Operations,Active,2021-07-30,2026-07-08
+1137,Harriet Ellery,IT,Active,2021-08-24,2026-07-07
+1138,Wanda Tibbs,Legal,Active,2021-10-09,2026-09-27
+1139,Leonard Dorsey,IT,Active,2021-10-30,2026-07-27
+1140,Marvin Baxter,Facilities,Active,2021-11-26,2026-10-02
+1141,Linda Marsh,Operations,Active,2022-12-06,2026-07-12
+1142,Howard Lomax,IT,On leave,2022-12-17,
+1143,Carol Lomax,Operations,Active,2023-02-16,2026-08-14
+1144,Wanda Bascom,Human Resources,Active,2024-10-02,2026-09-29
+1145,Diane Upton,Sales,Active,2024-12-09,2026-09-19
+1146,Marvin Mercer,Operations,Active,2024-12-20,2026-07-06
+1147,Arthur Crandall,Accounting,Active,2025-01-23,2026-08-19
+1148,Maureen Crandall,Sales,Active,2025-03-16,2026-08-07
+1149,Pamela Rourke,Accounting,Active,2025-03-22,2026-07-25
+1150,Gail Upton,Facilities,Active,2025-06-15,2026-09-04
+1151,Beverly Nolan,Sales,Active,2026-02-08,2026-08-08
+1152,Tyler Voss,Operations,Active,2026-03-27,2026-07-01
+1153,Irene Farley,Operations,Active,2026-09-02,
+1154,Keith Upton,Legal,Active,2026-09-08,2026-09-15
+1155,Theresa Ivers,Accounting,Active,2026-09-20,
+1156,Stanley Weller,Accounting,Active,2026-09-22,2026-09-30
+1157,Walter Quigley,Human Resources,Active,2026-09-22,2026-09-23
+1158,Eileen Abbott,Facilities,Active,2026-09-24,

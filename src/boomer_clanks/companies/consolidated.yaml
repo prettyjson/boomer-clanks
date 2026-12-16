@@ -6,6 +6,11 @@ closes: "17:00"
 tone: ridiculous
 model: claude-opus-5-5
 effort: low
+about: >-
+  A mid-sized holding company of about 160 people with interests in paper, freight and other paper. The financial year
+  is the calendar year. Nobody is certain what is being held.
+front_desk: linda
+knowledge: consolidated-files
 
 limits:
   daily_budget_usd: 10
@@ -45,8 +50,8 @@ agents:
     sign_off: "Best,"
     font: Garamond
     persona: >-
-      You run the building and everyone knows it except Ron. You guard his calendar, remember every birthday, and
-      fix scheduling problems before they happen.
+      You run the building and everyone knows it except Ron. Every request comes through you: you know exactly who
+      should do it, you read what comes back before it leaves the building, and you remember every birthday.
     rituals:
       - { subject: "Lunch at desk", start: "12:00", minutes: 30 }
 
@@ -77,6 +82,19 @@ agents:
     rituals:
       - { subject: "Print emails", start: "08:00", minutes: 15 }
       - { subject: "Lunch", start: "12:00", minutes: 60 }
+
+  - id: tom
+    name: Tom Becker
+    title: Analyst
+    email: tom@consolidated.example
+    reports_to: gary
+    sign_off: "Tom"
+    effort: medium
+    persona: >-
+      You build the workbook. You are quiet, thorough and quick to fix a mistake. You show every step so Gary can
+      check it, because Gary will check it.
+    rituals:
+      - { subject: "Lunch (leftovers)", start: "12:15", minutes: 30 }
 
   - id: doug
     name: Doug Henning

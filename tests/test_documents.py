@@ -12,13 +12,14 @@ def test_workbook_round_trip_works_out_the_formulas():
             ["TOTAL", None, None, "=SUM(D2:D3)"], ["Avg", None, None, "=ROUND(AVERAGE(D2:D3),2)"],
             ["Tax", None, None, "=SUM($D$2:$D$3)*0.1"]]
     read = documents.read_workbook(documents.build_workbook([("Summary", rows)]))["Summary"]
-    assert [row[3][0] for row in read[1:]] == [39.98, 3, 42.98, "=ROUND(AVERAGE(D2:D3),2)", 4.298]
+    assert [row[3][0] for row in read[1:]] == [39.98, 3, 42.98, 21.49, pytest.approx(4.298)]
 
 
-def test_circular_and_hostile_formulas_stay_text():
-    rows = [["=A2", "=__import__('os')", "=1/0", "=SUM(A1:XFD1048576)", "=2**9999"], ["=A1"]]
-    read = documents.read_workbook(documents.build_workbook([("S", rows)]))["S"]
-    assert [v for v, _ in read[0]] == rows[0]
+@pytest.mark.parametrize("rows", [[["=A2"], ["=A1"]], [["=__import__('os')"]], [["=1/0"]], [["=2**9999"]], [["=TODAY()"]],
+                                  [["=VLOOKUP(1,B1:C2,2,FALSE)"]], [["=Missing!A1"]]])
+def test_a_workbook_with_a_formula_nobody_could_trust_is_not_saved(rows):
+    with pytest.raises(ValueError, match="A1"):
+        documents.build_workbook([("S", rows)])
 
 
 def test_editing_keeps_the_rest():

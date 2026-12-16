@@ -1,0 +1,417 @@
+# The compliance report. Played by `boomer demo` with no AI and no API key.
+# The lines are scripted. The work is not: every figure below in {{braces}} is read out of the workbook that the
+# agents' own tools calculate from the files in consolidated-files/, and `expect` stops the demo if two people disagree.
+date: 2026-10-06
+humans:
+  - at: "08:00"
+    from: pat
+    to: [linda]
+    subject: Q3 compliance report
+    body: |
+      Hi Linda,
+
+      The Audit Committee needs the Q3 compliance report by Thursday. Could you have it put together? Same format as last quarter please, and the workbook behind the numbers.
+
+      Thanks,
+      Pat
+  - at: "15:15"
+    from: pat
+    to: [linda]
+    subject: "RE: Q3 compliance report [WR-001]"
+    body: |
+      This is exactly what the committee needs, two days early. Thank you, all of you.
+
+      Pat
+
+meetings:
+  "Project SAFE HARBOR: Alignment":
+    lines:
+      craig: "Thanks for making the time, everyone. Nobody asked for this meeting, so I want to start with why we're all so excited to be here. Phyllis, what do you need from the group?"
+      phyllis: "An owner and a date for each target we missed. The standard requires both. I have brought copies of the standard."
+      barb: "Eight people didn't finish security training on time!! Three finished in October and five are still to go. I will book each of the five a quiet room and a muffin by October 16."
+      dale: "Two access reviews were late and one isn't done. It's the Fax Gateway. I left it because nobody uses the Fax Gateway."
+      doug: "I use the Fax Gateway."
+      tyler: "I could put every review due date on the reviewers' calendars, with a reminder a week before. I have it open now. It would take about five minutes."
+      gary: "I have a tab for this. The numbers are with Tom. Nobody quote a number until it says v2."
+    minutes: |
+      # Decisions
+      - Nobody quotes a number until Gary has checked it.
+      - Review due dates go on calendars, with a reminder. Credit to the group for the idea.
+
+      # Action items
+      | Action | Owner | Due |
+      | Book the 5 people with training outstanding into a session | Barb Tillman | October 16, 2026 |
+      | Review the Fax Gateway | Dale Stokes | October 9, 2026 |
+      | Put every review due date on the reviewer's calendar | Tyler Voss | October 6, 2026 |
+
+      # Still open
+      - Why we have a Fax Gateway
+
+beats:
+  - who: linda
+    at: "08:15"
+    do:
+      - search_records: { query: audit committee Q3 report due, expect: "due on October 8, 2026" }
+      - read_file: { filename: Filing Cabinet/Policies/Compliance Reporting Standard.docx }
+      - assign_work:
+          work_request: WR-001
+          to: Phyllis
+          title: Write the Q3 compliance report
+          due: "15:00"
+          instructions: |
+            Morning Phyllis,
+
+            Pat needs the Q3 compliance report for the Audit Committee. The calendar says it's due there on October 8, so let's be early.
+
+            Please follow the Compliance Reporting Standard, and the Q2 report for the layout. Gary is the one to ask for the numbers. I'll read it through before it goes to Pat.
+      - send_email:
+          to: [ron, craig]
+          subject: "FYI: Q3 compliance report"
+          body: "Pat asked for the Q3 compliance report. Phyllis is leading. There is nothing for either of you to do."
+  - who: phyllis
+    at: "08:30"
+    do:
+      - read_file: { filename: Filing Cabinet/Policies/Compliance Reporting Standard.docx }
+      - read_file: { filename: Filing Cabinet/Past Reports/Q2 2026 Compliance Report.docx }
+      - assign_work:
+          work_request: WR-001-A
+          to: Gary
+          title: Q3 compliance numbers
+          due: "13:00"
+          instructions: |
+            Gary,
+
+            I need the three compliance measures for the quarter ended September 30: security training, access reviews and vendor risk assessments. Each needs the count, the percentage, last quarter's figure and the target.
+
+            Section 3 of the Compliance Reporting Standard says who counts for training. Please have whoever does it read section 3.
+  - who: craig
+    at: "08:30"
+    do:
+      - send_email:
+          to: [linda]
+          subject: "RE: FYI: Q3 compliance report"
+          body: "Say no more. I've given it a project name."
+      - schedule_meeting:
+          subject: "Project SAFE HARBOR: Alignment"
+          attendees: [phyllis, gary, barb, dale, doug, tyler]
+          start: "11:00"
+          minutes: 30
+          agenda: "Align on Q3 compliance. Owners and dates for anything we missed. Please come having read the standard."
+  - who: gary
+    at: "08:45"
+    do:
+      - search_records: { query: who counts for training terminated on leave, expect: Compliance Reporting Standard }
+      - assign_work:
+          work_request: WR-001-B
+          to: Tom
+          title: Build the Q3 compliance workbook
+          due: "12:00"
+          instructions: |
+            Tom, need a workbook for Phyllis. 3 measures: training, access reviews, vendor assessments. The data is in the filing cabinet under HR, IT and Procurement. Rules are in the Compliance Reporting Standard.
+
+            One tab per list with the rows in it, formulas on top so I can trace it. Thx
+  - who: tom
+    at: "09:15"
+    do:
+      - analyze_data:
+          filename: Filing Cabinet/HR/Security Training Records Q3 2026.csv
+          group_by: [Status]
+          expect: "2 rows are exact duplicates"
+      - create_spreadsheet: &workbook
+          filename: Q3 2026 Compliance Workbook
+          sources: &sources
+            - Filing Cabinet/Policies/Compliance Reporting Standard.docx
+            - Filing Cabinet/Policies/Vendor Management Policy.docx
+            - Filing Cabinet/Past Reports/Q2 2026 Compliance Report.docx
+          sheets: &sheets
+            - &summary
+              name: Summary
+              rows:
+                - [Measure, Counted, On time, Q3 2026, Q2 2026, Target, Met]
+                - [Security awareness training completed on time, "=SUM(Training!G2:G159)", "=SUM(Training!H2:H159)", "=C2/B2", 0.913, 0.95, '=IF(D2>=F2,"Yes","No")']
+                - [Access reviews completed on time, "=COUNTA('Access Reviews'!A2:A25)", "=SUM('Access Reviews'!E2:E25)", "=C3/B3", 0.833, 1, '=IF(D3>=F3,"Yes","No")']
+                - [Active vendors with a current risk assessment, "=SUM(Vendors!G2:G47)", "=SUM(Vendors!H2:H47)", "=C4/B4", 0.921, 0.9, '=IF(D4>=F4,"Yes","No")']
+              formats: { D: percent, E: percent, F: percent }
+            - name: Training
+              copy_from:
+                filename: Filing Cabinet/HR/Security Training Records Q3 2026.csv
+                drop_duplicates: true
+                add_columns:
+                  Counts: '=IF(AND(D{row}<>"On leave",E{row}<DATE(2026,9,1)),1,0)'
+                  On time: '=IF(AND(G{row}=1,F{row}<>"",F{row}<=DATE(2026,9,30)),1,0)'
+            - &reviews
+              name: Access Reviews
+              copy_from:
+                filename: Filing Cabinet/IT/Access Reviews Q3 2026.csv
+                add_columns:
+                  On time: '=IF(AND(D{row}<>"",D{row}<=C{row}),1,0)'
+            - &vendors
+              name: Vendors
+              copy_from:
+                filename: Filing Cabinet/Procurement/Vendor Register.xlsx
+                sheet: Vendors
+                add_columns:
+                  Counts: '=IF(D{row}="Active",1,0)'
+                  Current: '=IF(AND(G{row}=1,E{row}>=DATE(2025,10,1)),1,0)'
+              formats: { F: currency }
+      - submit_work:
+          work_request: WR-001-C
+          files: [Q3 2026 Compliance Workbook.xlsx]
+          message: |
+            Workbook attached. Training comes out at {{Q3 2026 Compliance Workbook.xlsx!Summary!D2|pct}}, which is worse than last quarter. I took out two duplicate rows, everyone on leave and the September hires.
+  - who: ron
+    at: "08:45"
+    do:
+      - send_email:
+          to: [craig]
+          subject: "SAFE HARBOR"
+          body: "Love the name. Who's doing the boat?"
+  - who: gary
+    at: "10:00"
+    do:
+      - read_file: { filename: Q3 2026 Compliance Workbook.xlsx }
+      - analyze_data:
+          filename: Filing Cabinet/HR/Security Training Records Q3 2026.csv
+          drop_duplicates: true
+          filters:
+            - { column: Status, op: "=", value: Terminated }
+          expect: "count: 9"
+      - review_work:
+          work_request: WR-001-C
+          decision: return
+          checked: "Filtered the HR list on Status. Nine of the people you counted have left the company, and only two of them finished the training."
+          comments: "Tom, good layout. But nine of these people don't work here any more. We can't keep failing them for it. Section 3, first bullet: leave out Terminated. Access reviews and vendors tie out, don't touch those. Thx"
+  - who: tom
+    at: "10:30"
+    do:
+      - create_spreadsheet:
+          filename: Q3 2026 Compliance Workbook
+          sources: *sources
+          sheets:
+            - *summary
+            - name: Training
+              copy_from:
+                filename: Filing Cabinet/HR/Security Training Records Q3 2026.csv
+                drop_duplicates: true
+                add_columns:
+                  Counts: '=IF(AND(D{row}="Active",E{row}<DATE(2026,9,1)),1,0)'
+                  On time: '=IF(AND(G{row}=1,F{row}<>"",F{row}<=DATE(2026,9,30)),1,0)'
+            - *reviews
+            - *vendors
+            - name: Training Outstanding
+              copy_from:
+                filename: Filing Cabinet/HR/Security Training Records Q3 2026.csv
+                drop_duplicates: true
+                columns: [Name, Department, Hire Date]
+                filters:
+                  - { column: Status, op: "=", value: Active }
+                  - { column: Hire Date, op: "<", value: "2026-09-01" }
+                  - { column: Completed, op: blank }
+            - name: Training Late
+              copy_from:
+                filename: Filing Cabinet/HR/Security Training Records Q3 2026.csv
+                drop_duplicates: true
+                columns: [Name, Department, Completed]
+                filters:
+                  - { column: Status, op: "=", value: Active }
+                  - { column: Hire Date, op: "<", value: "2026-09-01" }
+                  - { column: Completed, op: ">", value: "2026-09-30" }
+            - name: Vendors Out of Date
+              copy_from:
+                filename: Filing Cabinet/Procurement/Vendor Register.xlsx
+                sheet: Vendors
+                columns: [Vendor, Last Risk Assessment]
+                filters:
+                  - { column: Status, op: "=", value: Active }
+                  - { column: Last Risk Assessment, op: "<", value: "2025-10-01" }
+      - submit_work:
+          work_request: WR-001-C
+          files: [Q3 2026 Compliance Workbook_v2.xlsx]
+          message: |
+            You're right, sorry. I've taken out the nine who left. Training is now {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!C2|n}} of {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!B2|n}}, or {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!D2|pct}}. I added tabs listing the exceptions by name, since Phyllis will need them.
+  - who: gary
+    at: "11:30"
+    do:
+      - read_file: { filename: Q3 2026 Compliance Workbook_v2.xlsx }
+      - analyze_data:
+          filename: Filing Cabinet/HR/Security Training Records Q3 2026.csv
+          drop_duplicates: true
+          filters:
+            - { column: Status, op: "=", value: Active }
+            - { column: Hire Date, op: "<", value: "2026-09-01" }
+            - { column: Completed, op: "<=", value: "2026-09-30" }
+          expect: "count: {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!C2|n}}"
+      - analyze_data:
+          filename: Filing Cabinet/Procurement/Vendor Register.xlsx
+          sheet: Vendors
+          filters:
+            - { column: Status, op: "=", value: Active }
+            - { column: Last Risk Assessment, op: ">=", value: "2025-10-01" }
+          expect: "count: {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!C4|n}}"
+      - review_work:
+          work_request: WR-001-C
+          decision: approve
+          checked: "Counted training and vendors again from the original files. Same answers. Went down all 24 access reviews by hand."
+      - submit_work:
+          work_request: WR-001-B
+          files: [Q3 2026 Compliance Workbook_v2.xlsx]
+          message: |
+            Numbers attached, this is v2, please close v1 if you have it open.
+
+            Training {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!D2|pct}}, missed. Access reviews {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!D3|pct}}, missed. Vendors {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!D4|pct}}, met. Tom built it, I checked it. Thx
+      - send_email:
+          to: [ron]
+          subject: "Q3 training number"
+          body: "Fyi {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!D2|pct}} against a target of 95%. Thx"
+  - who: ron
+    at: "11:45"
+    do:
+      - reply_email:
+          reply_to: "Q3 training number"
+          from: gary
+          body: "So 95."
+  - who: gary
+    at: "13:00"
+    do:
+      - reply_email:
+          reply_to: "Q3 training number"
+          from: ron
+          body: "Section 6 says never round up to meet a target. I highlighted it for you. Thx"
+  - who: phyllis
+    at: "12:45"
+    do:
+      - read_file: { filename: Q3 2026 Compliance Workbook_v2.xlsx }
+      - read_file: { filename: "Minutes - Project SAFE HARBOR Alignment.docx" }
+      - analyze_data:
+          filename: Filing Cabinet/IT/Access Reviews Q3 2026.csv
+          filters:
+            - { column: Completed, op: blank }
+          group_by: [System]
+          expect: Fax Gateway
+      - review_work:
+          work_request: WR-001-B
+          decision: approve
+          checked: "Compared who was counted with section 3 of the standard, line by line. Looked up the missing access review in the IT file myself."
+      - create_document: &report
+          filename: Q3 2026 Compliance Report
+          title: Q3 2026 Compliance Report
+          sources:
+            - Q3 2026 Compliance Workbook_v2.xlsx
+            - Minutes - Project SAFE HARBOR Alignment.docx
+            - Filing Cabinet/Policies/Compliance Reporting Standard.docx
+            - Filing Cabinet/Past Reports/Q2 2026 Compliance Report.docx
+          content: |
+            One of the three targets was met in the third quarter. All three measures improved on the second quarter. Security training missed its target narrowly, at {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!D2|pct}} against 95.0%.
+
+            # Results
+            | Measure | Q2 2026 | Q3 2026 | Target | Met |
+            | Security awareness training completed on time | {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!E2|pct}} | {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!D2|pct}} | 95.0% | {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!G2}} |
+            | Access reviews completed on time | {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!E3|pct}} | {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!D3|pct}} | 100.0% | {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!G3}} |
+            | Active vendors with a current risk assessment | {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!E4|pct}} | {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!D4|pct}} | 90.0% | {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!G4}} |
+
+            # Security awareness training
+            {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!C2|n}} of {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!B2|n}} employees finished on time.
+            - **Finished late, in October:** Arthur Dunning, Opal Baxter, Marvin Baxter
+            - **Still outstanding:** Ralph Ellery, Theresa Farley, Theresa Gorman, Ron Kowalczyk, Sharon Zeller
+
+            # Access reviews
+            {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!C3|n}} of {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!B3|n}} reviews were finished on time.
+            - **Finished late:** Parking Gate, Visitor Log
+            - **Not done:** Fax Gateway
+
+            # Vendor risk assessments
+            {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!C4|n}} of {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!B4|n}} active vendors have an assessment from the last 12 months.
+            - **Out of date:** Dorsey Supply Co., Kessler & Sons, Osgood Supply Co.
+
+            # Corrective actions
+            | Missed target | Action | Owner | Due |
+            | Training | Book the 5 people outstanding into a session | Barb Tillman | |
+            | Access reviews | Review the Fax Gateway | Dale Stokes | October 9, 2026 |
+            | Access reviews | Put every review due date on the reviewer's calendar | Tyler Voss | October 6, 2026 |
+
+            # How training was counted
+            Section 3 of the Compliance Reporting Standard leaves out people who have left, people on leave, employees hired in the last 30 days of the quarter, and duplicate records. The workbook shows every row.
+      - submit_work:
+          work_request: WR-001-A
+          files: [Q3 2026 Compliance Report.docx, Q3 2026 Compliance Workbook_v2.xlsx]
+          message: |
+            Linda, the report and the workbook are ready for you to read. One of the three targets was met.
+
+            You will see Ron's name in it. I have not told him.
+  - who: tyler
+    at: "13:15"
+    do:
+      - send_email:
+          to: [dale, craig]
+          subject: "Review reminders: done"
+          body: "Hi both! All the review due dates are on people's calendars now, with a reminder a week ahead. I also looked into the Fax Gateway. 11 faxes came in last year. 9 were menus."
+  - who: linda
+    at: "13:30"
+    do:
+      - read_file: { filename: Q3 2026 Compliance Report.docx }
+      - read_file: { filename: Q3 2026 Compliance Workbook_v2.xlsx }
+      - review_work:
+          work_request: WR-001-A
+          decision: return
+          checked: "Read it start to finish against section 6 of the standard, and matched each percentage to the Summary tab."
+          comments: "This is lovely, Phyllis. One gap: Barb's action has no due date, and section 6 asks for an owner and a date on each one. She said October 16 in the meeting."
+  - who: phyllis
+    at: "14:00"
+    do:
+      - create_document:
+          <<: *report
+          edit: ["| Barb Tillman | |", "| Barb Tillman | October 16, 2026 |"]
+      - submit_work:
+          work_request: WR-001-A
+          files: [Q3 2026 Compliance Report_v2.docx, Q3 2026 Compliance Workbook_v2.xlsx]
+          message: "Quite right. The date is in. I have filed the earlier version, where it will remain for seven years."
+  - who: linda
+    at: "14:30"
+    do:
+      - read_file: { filename: Q3 2026 Compliance Report_v2.docx }
+      - review_work:
+          work_request: WR-001-A
+          decision: approve
+          checked: "Checked the due date against the minutes. Every action now has an owner and a date, and every percentage matches the workbook."
+      - deliver_work:
+          work_request: WR-001
+          files: [Q3 2026 Compliance Report_v2.docx, Q3 2026 Compliance Workbook_v2.xlsx]
+          message: |
+            Hi Pat,
+
+            The Q3 compliance report is attached, with the workbook behind it. One of the three targets was met:
+
+            - Security training: {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!D2|pct}} against 95%. Missed, though better than last quarter.
+            - Access reviews: {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!D3|pct}} against 100%. Missed. The Fax Gateway is still to do.
+            - Vendor risk assessments: {{Q3 2026 Compliance Workbook_v2.xlsx!Summary!D4|pct}} against 90%. Met.
+
+            Two things to know before it goes to the committee. Section 3 of our standard leaves out people who have left, and that moves the training figure, so the workbook shows who was counted. And the report names everyone with training outstanding, as section 6 requires. Ron is one of them.
+
+            Happy birthday for Friday, by the way.
+  - who: barb
+    at: "14:45"
+    do:
+      - send_email:
+          to: [ron]
+          subject: "Your quiet room is booked!!"
+          body: "Hi Ron!! You are one of our FIVE remaining security training superstars. I've put you in the small conference room. There is a muffin."
+  - who: ron
+    at: "15:30"
+    do:
+      - reply_email:
+          reply_to: "Your quiet room is booked!!"
+          from: barb
+          body: "Done. For the record I knew the email about the free cruise was a test. Eventually."
+  - who: linda
+    at: "15:30"
+    do:
+      - close_request:
+          work_request: WR-001
+          reason: "A thank-you. Printed it for the break room."
+  - who: craig
+    at: "15:45"
+    do:
+      - send_email:
+          to: [phyllis, gary, tom, linda, barb, dale, doug, tyler]
+          subject: "SAVE THE DATE: Project SAFE HARBOR Retrospective"
+          body: "Team, one for the books. Two versions of the report, two of the workbook, and only one meeting. Let's get together and talk about what went wrong."

@@ -53,8 +53,13 @@ class Limits(Strict):
     daily_budget_usd: float = Field(default=10.0, gt=0)
     emails_per_agent_per_day: int = Field(default=40, gt=0)
     replies_per_thread: int = Field(default=25, gt=0)
-    tool_rounds_per_shift: int = Field(default=10, gt=0)
+    tool_rounds_per_shift: int = Field(default=20, gt=0)
     meetings_per_agent_per_day: int = Field(default=4, gt=0)
+    pieces_per_request: int = Field(default=12, gt=0)
+    levels_per_request: int = Field(default=4, gt=1)
+    """How many desks deep work can be handed down, the request itself included."""
+    nudges_before_stuck: int = Field(default=4, gt=0)
+    """After this many reminders with no progress, the person who asked is told that the work has stalled."""
 
 
 class Pace(Strict):
@@ -64,6 +69,8 @@ class Pace(Strict):
     """Slept before every single action in a live office. Simulated offices only count it."""
     minutes_before_opening_email: int = Field(default=10, ge=0, le=480)
     """How long a message sits in the inbox before anyone looks at it."""
+    follow_up_minutes: int = Field(default=45, ge=0, le=480)
+    """How long work can sit on a desk before its owner is brought back to it. 0 turns this off."""
 
 
 class Price(Strict):
@@ -80,6 +87,12 @@ class Company(BaseModel):
 
     name: str
     motto: str = ""
+    about: str = ""
+    """A few sentences every agent should know: what the company does, its size, its financial year."""
+    front_desk: str | None = None
+    """The agent who receives new requests. Default: whoever is at the top."""
+    knowledge: Path | None = None
+    """A folder of company documents, relative to this file. With Microsoft 365, see docs/M365_SETUP.md."""
     timezone: str = "America/New_York"
     opens: time = time(8, 0)
     closes: time = time(17, 0)
@@ -112,6 +125,8 @@ class Company(BaseModel):
                     raise ValueError(f"circular reporting line at {at} (a matrix organization is not supported)")
                 seen.add(at)
                 at = boss[at]
+        if self.front_desk and self.front_desk not in agent_ids:
+            raise ValueError(f"front_desk is {self.front_desk}, who does not work here")
         if not any(h.owner for h in self.humans):
             raise ValueError("one human must have `owner: true`. Somebody has to be accountable.")
         ZoneInfo(self.timezone)
@@ -128,6 +143,10 @@ class Company(BaseModel):
     @cached_property
     def owner(self) -> Human:
         return next(h for h in self.humans if h.owner)
+
+    @cached_property
+    def intake(self) -> Agent:
+        return self.agents_by_id[self.front_desk] if self.front_desk else next(a for a in self.agents if not a.reports_to)
 
     @cached_property
     def agents_by_id(self) -> dict[str, Agent]:
@@ -176,4 +195,7 @@ def load_company(name_or_path: str | Path) -> Company:
     if not path.exists():
         shipped = ", ".join(sorted(p.stem for p in COMPANIES.glob("*.yaml")))
         raise FileNotFoundError(f"no company at {path}. Shipped companies: {shipped}")
-    return Company.model_validate(yaml.safe_load(path.read_text()))
+    company = Company.model_validate(yaml.safe_load(path.read_text()))
+    if company.knowledge:
+        company.knowledge = (path.parent / company.knowledge.expanduser()).resolve()
+    return company

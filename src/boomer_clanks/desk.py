@@ -10,159 +10,48 @@ import threading
 from collections import Counter
 from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
-from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import ValidationError
 
-from . import documents
+from . import documents, records, tables
+from .casework import SAVEABLE, Casework
 from .config import Agent, Company, Person
+from .forms import (
+    TOOLS,
+    AnalyzeData,
+    BlockCalendar,
+    CreateDocument,
+    CreateSpreadsheet,
+    DeclineMeeting,
+    Directory,
+    ListFiles,
+    ReadEmail,
+    ReadFile,
+    ReplyEmail,
+    SaveAttachment,
+    ScheduleMeeting,
+    SearchMailbox,
+    SearchRecords,
+    SendEmail,
+    SetReminder,
+    ToolError,
+    UpdateNotes,
+    UpdateSpreadsheet,
+    ViewCalendar,
+)
 from .ledger import Ledger
 from .office import Email, Event, Office, OfficeError
 from .office.base import REMINDER, thread_key
 from .pace import Pacer
+from .records import Records
+from .worklog import FILE_NAME as LOG_NAME
+from .worklog import WorkLog
 
 MAX_READ = 20_000
+MAX_ROWS_SHOWN = 80
+ROWS_IN_A_PREVIEW = 8
+MAX_ROWS_COPIED = 20_000
 NOTES = "Notes - {}.docx"
-
-
-class ToolError(Exception):
-    """Told to the agent, who is expected to cope."""
-
-
-class Args(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
-class ReadEmail(Args):
-    message_id: str
-
-
-class SearchMailbox(Args):
-    query: str = Field(min_length=1, description="Words that must all appear in the sender, subject or body.")
-
-
-class SendEmail(Args):
-    to: list[str] = Field(min_length=1, description="Names or email addresses from the company directory.")
-    cc: list[str] = []
-    subject: str = Field(min_length=1, max_length=200)
-    body: str = Field(min_length=1, description="Plain text. Your signature is added for you.")
-    attachments: list[str] = Field(default=[], description="Names of files on the S: drive.")
-    importance: Literal["normal", "high"] = "normal"
-
-
-class ReplyEmail(Args):
-    message_id: str
-    body: str = Field(min_length=1, description="Plain text. Your signature is added for you.")
-    reply_all: bool = False
-    attachments: list[str] = Field(default=[], description="Names of files on the S: drive.")
-
-
-class SaveAttachment(Args):
-    message_id: str
-    attachment: str
-
-
-class Directory(Args):
-    query: str = Field(description="Part of a name or job title. Empty lists the first 25 people.")
-
-
-class ViewCalendar(Args):
-    day: date
-    people: list[str] = Field(default=[], description="Whose free/busy to check. Empty means your own calendar.")
-
-
-class ScheduleMeeting(Args):
-    subject: str = Field(min_length=1, max_length=150)
-    attendees: list[str] = Field(min_length=1)
-    start: datetime = Field(description="Local office time, e.g. 2026-03-02T14:00")
-    minutes: int = Field(ge=15, le=120)
-    agenda: str = Field(min_length=1)
-
-
-class DeclineMeeting(Args):
-    meeting_id: str
-    reason: str = Field(min_length=1)
-
-
-class BlockCalendar(Args):
-    subject: str = Field(min_length=1, max_length=150)
-    start: datetime = Field(description="Local office time, e.g. 2026-03-02T14:00")
-    minutes: int = Field(ge=15, le=240)
-
-
-class SetReminder(Args):
-    at: datetime = Field(description="Local office time. You are brought back to your desk then.")
-    note: str = Field(min_length=1, max_length=200)
-
-
-class ListFiles(Args):
-    contains: str = ""
-
-
-class ReadFile(Args):
-    filename: str
-
-
-class Sheet(Args):
-    name: str
-    rows: list[list[str | int | float | bool | None]] = Field(
-        min_length=1, description="First row is the header. Formulas start with =, e.g. =SUM(B2:B9).")
-
-
-class CreateSpreadsheet(Args):
-    filename: str
-    sheets: list[Sheet] = Field(min_length=1, max_length=10)
-
-
-class CellEdit(Args):
-    cell: str
-    value: str | int | float | bool | None
-
-
-class UpdateSpreadsheet(Args):
-    filename: str
-    sheet: str | None = None
-    append_rows: list[list[str | int | float | bool | None]] = []
-    set_cells: list[CellEdit] = []
-
-
-class CreateDocument(Args):
-    filename: str
-    title: str
-    content: str = Field(min_length=1, description="Light markdown: # headings, - bullets, **bold**, | tables |.")
-
-
-class UpdateNotes(Args):
-    content: str = Field(min_length=1, max_length=6000, description="Replaces your whole notes document.")
-
-
-TOOLS: dict[str, tuple[type[Args], str]] = {
-    "read_email": (ReadEmail, "Open one message from your mailbox in full."),
-    "search_mailbox": (SearchMailbox, "Search your mailbox, newest first."),
-    "send_email": (SendEmail, "Start a new email. Reply to the existing thread instead when there is one."),
-    "reply_email": (ReplyEmail, "Reply to a message. Reply-all only when everyone on it needs the answer."),
-    "save_attachment": (SaveAttachment, "Save an email attachment to the S: drive so it can be opened."),
-    "look_up_people": (Directory, "Search the company directory for a colleague."),
-    "view_calendar": (ViewCalendar, "See a day's appointments, yours or colleagues' free/busy."),
-    "schedule_meeting": (ScheduleMeeting, "Send a meeting invitation. Check calendars first. You run the meetings you schedule."),
-    "decline_meeting": (DeclineMeeting, "Decline an invitation, with a reason."),
-    "block_calendar": (BlockCalendar, "Block time for focused work. You will not be reachable during it."),
-    "set_reminder": (SetReminder, "Put a follow-up in your calendar, e.g. to chase a reply that has not come."),
-    "list_files": (ListFiles, "List files on the shared S: drive."),
-    "read_file": (ReadFile, "Open a Word document or Excel workbook from the S: drive."),
-    "create_spreadsheet": (CreateSpreadsheet, "Save a new Excel workbook to the S: drive. An existing name gets a new version."),
-    "update_spreadsheet": (UpdateSpreadsheet, "Edit cells or add rows in an existing Excel workbook."),
-    "create_document": (CreateDocument, "Save a new Word document to the S: drive. An existing name gets a new version."),
-    "update_notes": (UpdateNotes, "Rewrite your own notes. They are all you remember between sittings."),
-}
-
-
-def tool_definitions() -> list[dict]:
-    """In a fixed order, so every agent shares one cached prefix."""
-    return [
-        {"name": name, "description": description, "input_schema": args.model_json_schema()}
-        for name, (args, description) in TOOLS.items()
-    ]
 
 
 class HouseRules:
@@ -178,9 +67,9 @@ class HouseRules:
         """New versions are named under this lock, so two people never save over each other."""
 
 
-class Desk:
+class Desk(Casework):
     def __init__(self, agent: Agent, company: Company, office: Office, ledger: Ledger, rules: HouseRules,
-                 pacer: Pacer, now: Callable[[], datetime]) -> None:
+                 pacer: Pacer, now: Callable[[], datetime], log: WorkLog | None = None, cabinet: Records | None = None) -> None:
         self.agent = agent
         self.company = company
         self.office = office
@@ -188,6 +77,8 @@ class Desk:
         self.rules = rules
         self.pacer = pacer
         self.now = now
+        self.log = log or WorkLog()
+        self.cabinet = cabinet or Records()
 
     def use(self, tool: str, args: dict) -> str:
         """Run one tool. Raises ToolError with something the agent can act on."""
@@ -203,6 +94,11 @@ class Desk:
             return getattr(self, f"_{tool}")(parsed)
         except (OfficeError, ValueError) as error:
             raise ToolError(str(error)) from error
+        except ToolError:
+            raise
+        except Exception as error:  # A damaged file is one agent's bad afternoon, not everybody's.
+            self.ledger.record(self.now(), "problem", self.agent.id, error=f"{tool}: {type(error).__name__}: {error}")
+            raise ToolError(f"that did not work ({type(error).__name__}). Try another way, or say what is blocking you.") from error
 
     # People
 
@@ -256,15 +152,30 @@ class Desk:
         people = self._resolve(to)
         others = [p for p in self._resolve(cc) if p not in people and p.id != self.agent.id]
         subject = original.subject if original.subject.lower().startswith("re:") else f"RE: {original.subject}"
+        item = None
+        if not self.company.is_agent(self.company.find(original.sender)):
+            item = self.log.tagged(subject) or self.receive(original)
+            subject = subject if self.log.tagged(subject) else f"{subject} [{item.id}]"
         self._post(people, others, subject, args.body, args.attachments, "normal", original)
-        return f"Replied to {', '.join(p.name for p in [*people, *others])}."
+        result = f"Replied to {', '.join(p.name for p in [*people, *others])}."
+        if item and item.is_request and item.owner == self.agent.id:
+            item.answered = True
+            if item.live:
+                result += f" {item.id} is still open: deliver_work when the answer is ready, or close_request if that was all they needed."
+        return result
 
     def _post(self, to: list[Person], cc: list[Person], subject: str, body: str, attachments: list[str],
               importance: str = "normal", original: Email | None = None) -> None:
         everyone = [*to, *cc]
         if any(p.id == self.agent.id for p in everyone):
             raise ToolError("you cannot email yourself. Use your notes or a reminder.")
-        files = [(name, self.office.read_file(name)) for name in attachments]
+        files = [self._content(name) for name in attachments]
+        if not self._alone and any(not self.company.is_agent(p) for p in everyone):
+            for name, content in files:
+                if not self.log.signed_off(content):
+                    raise ToolError(f"{name} has not been approved by anyone who did not write it, so it cannot go to a person. "
+                                    "Use submit_work, then deliver_work.")
+        files = [(name.rpartition("/")[2], content) for name, content in files]
         today, limits = self.now().date(), self.company.limits
         thread = (thread_key(subject), today)
         fingerprint = hashlib.sha256(
@@ -304,10 +215,13 @@ class Desk:
         email = self.office.get_email(self.agent.email, args.message_id)
         self._require_colleague(email)
         extension = "." + args.attachment.rpartition(".")[2].lower()
-        if extension not in (".xlsx", ".docx", ".txt", ".csv"):
-            raise ToolError("only .xlsx, .docx, .txt and .csv attachments can be saved")
+        if extension not in SAVEABLE:
+            raise ToolError(f"only {', '.join(SAVEABLE)} attachments can be saved")
         content = self.office.fetch_attachment(self.agent.email, args.message_id, args.attachment)
-        return self._save(args.attachment, extension, content)
+        saved = self._store(args.attachment, content)
+        if not self.log.paper(content):
+            self.log.wrote(content, saved, self.company.find(email.sender).id, [])
+        return f"Saved as {saved}."
 
     # Calendar
 
@@ -386,53 +300,167 @@ class Desk:
         self.office.create_event(self.agent.email, REMINDER + args.note, at, at + timedelta(minutes=15), busy=False)
         return f"Reminder set for {at:%a %H:%M}."
 
-    # S: drive
+    # Files
+
+    def _content(self, filename: str) -> tuple[str, bytes]:
+        """A file by name, from the S: drive or the filing cabinet. Forgives a missing folder or odd capitals."""
+        if self.cabinet.holds(filename):
+            return filename, self.cabinet.read(filename)
+        if self.office.exists(filename):
+            try:
+                return filename, self.office.read_file(filename)
+            except OfficeError:
+                pass
+        wanted = filename.lower().rpartition("/")[2]
+        close = [n for n in [*self.office.list_files(), *self.cabinet.names()] if n.lower().rpartition("/")[2] == wanted]
+        if len(close) == 1:
+            return close[0], self.cabinet.read(close[0]) if self.cabinet.holds(close[0]) else self.office.read_file(close[0])
+        if close:
+            raise ToolError(f"there is more than one {filename!r}: {', '.join(close)}")
+        raise ToolError(f"no file called {filename!r} on the S: drive or in the filing cabinet")
+
+    def _looked(self, what: str) -> None:
+        """Research leaves a trace, so a person can see how an answer was reached."""
+        self.ledger.record(self.now(), "research", self.agent.id, what=what, paused=self.pacer.seconds)
+
+    def _search_records(self, args: SearchRecords) -> str:
+        self._looked(f"searched the filing cabinet for \"{args.query}\"")
+        found = self.cabinet.search(args.query)
+        if not found:
+            return "Nothing in the filing cabinet matches. Try other words, or list_files to see what is there."
+        return "\n\n".join(f"[{records.CABINET}{p.file}{', ' + p.where if p.where else ''}]\n{p.text}" for p in found)
 
     def _list_files(self, args: ListFiles) -> str:
-        names = [n for n in self.office.list_files() if args.contains.lower() in n.lower()]
+        names = [n for n in [*self.office.list_files(), *self.cabinet.names()] if args.contains.lower() in n.lower()]
         more = f"\n... and {len(names) - 100} more. Narrow it down." if len(names) > 100 else ""
-        return "\n".join(names[:100]) + more or "The S: drive has nothing like that."
+        return "\n".join(names[:100]) + more or "There is nothing like that on the S: drive or in the filing cabinet."
 
     def _read_file(self, args: ReadFile) -> str:
-        content = self.office.read_file(args.filename)
-        extension = args.filename.lower().rpartition(".")[2]
-        if extension == "xlsx":
-            text = documents.workbook_text(content)
-        elif extension == "docx":
-            text = documents.document_text(content)
-        elif extension in ("txt", "csv"):
-            text = content.decode("utf-8", errors="replace")
-        else:
-            raise ToolError("that file type will not open on this computer")
-        if len(text) > MAX_READ:
-            text = text[:MAX_READ] + f"\n[Stopped here. The file is {len(text):,} characters long.]"
-        return text
+        name, content = self._content(args.filename)
+        text = self._as_text(name, content)
+        last = max(1, -(-len(text) // MAX_READ))
+        if args.page > last:
+            raise ToolError(f"{name} has {last} page{'s' if last > 1 else ''}")
+        shown = text[(args.page - 1) * MAX_READ: args.page * MAX_READ]
+        self.log.opened(content, self.agent.id, args.page, last)
+        if args.page < last:
+            return f"{shown}\n[Page {args.page} of {last}.]"
+        self._looked(f"read {name}")
+        warnings = self.concerns(name, content) if self.log.paper(content) else []
+        return shown + ("\n\nWorth a look before this goes further:\n" + "\n".join(f"- {w}" for w in warnings) if warnings else "")
 
-    def _save(self, name: str, extension: str, content: bytes) -> str:
+    def _as_text(self, name: str, content: bytes) -> str:
+        extension = name.lower().rpartition(".")[2]
+        if extension == "docx":
+            return documents.document_text(content)
+        if extension not in ("xlsx", "csv"):
+            return "\n\n".join(f"[{where}]\n{text}" if where else text for where, text in records.pages(content, name))
+        parts = []
+        sheets = documents.read_workbook(content) if extension == "xlsx" else {None: []}
+        for sheet, cells in sheets.items():
+            label = f"[Sheet: {sheet}]\n" if sheet else ""
+            if sheet and len(cells) <= MAX_ROWS_SHOWN:
+                parts.append(label + documents.rows_text(cells))
+                continue
+            try:
+                table = tables.load(content, name, sheet)
+            except ValueError as error:
+                parts.append(f"{label}({error})")
+                continue
+            limit = MAX_ROWS_SHOWN if len(table.rows) <= MAX_ROWS_SHOWN else ROWS_IN_A_PREVIEW
+            body = documents.rows_text(cells[:limit + 1]) if sheet else "\n".join(
+                [" | ".join(table.headers), *(" | ".join("" if v is None else str(v) for v in row) for row in table.rows[:limit])])
+            rest = f"\n... {len(table.rows) - limit:,} more rows. Use analyze_data for the rest." if len(table.rows) > limit else ""
+            parts.append(f"{label}{tables.outline(table)}\n\n{body}{rest}")
+        return "\n\n".join(parts)
+
+    def _analyze_data(self, args: AnalyzeData) -> str:
+        name, content = self._content(args.filename)
+        table = tables.load(content, name, args.sheet)
+        if args.drop_duplicates:
+            table = tables.without_duplicates(table)
+        self._looked(f"analyzed {name}" + (f" where {tables.describe_filters(args.filters)}" if args.filters else ""))
+        return tables.analyze(table, args.group_by, args.measures, args.filters, args.sort_by)
+
+    def _store(self, name: str, content: bytes) -> str:
+        """Write a new file under the first free name."""
+        extension = "." + name.rpartition(".")[2].lower()
         name = documents.check_filename(name, extension)
+        if name.lower() == LOG_NAME.lower():
+            raise ToolError(f"{LOG_NAME} keeps itself up to date")
         with self.rules.drive:
             saved = documents.next_version(name, self.office.exists)
             self.office.write_file(saved, content)
         self.ledger.record(self.now(), "file", self.agent.id, name=saved, paused=self.pacer.seconds)
-        return f"Saved as {saved}." + (f" ({name} was already taken.)" if saved != name else "")
+        return saved
+
+    def _save(self, name: str, extension: str, content: bytes, sources: list[str]) -> str:
+        name = documents.check_filename(name, extension)
+        saved = self._store(name, content)
+        self.log.wrote(content, saved, self.agent.id, sources)
+        result = f"Saved as {saved}." + (f" ({name} was already taken.)" if saved != name else "")
+        if warnings := self.concerns(saved, content):
+            result += "\nBefore you send it on:\n" + "\n".join(f"- {w}" for w in warnings)
+        return result
+
+    def _sources(self, names: list[str]) -> list[str]:
+        return list(dict.fromkeys(self._content(n)[0] for n in names))
 
     def _create_spreadsheet(self, args: CreateSpreadsheet) -> str:
-        sheets = [(s.name, s.rows) for s in args.sheets]
-        return self._save(args.filename, ".xlsx", documents.build_workbook(sheets, self.agent.font))
+        sources, sheets, copied = self._sources(args.sources), [], []
+        for sheet in args.sheets:
+            rows = sheet.rows
+            if wanted := sheet.copy_from:
+                name, content = self._content(wanted.filename)
+                table = tables.load(content, name, wanted.sheet)
+                if wanted.drop_duplicates:
+                    table = tables.without_duplicates(table)
+                table = tables.keep(table, wanted.filters)
+                if len(table.rows) > MAX_ROWS_COPIED:
+                    raise ToolError(f"that is {len(table.rows):,} rows. The limit is {MAX_ROWS_COPIED:,}. Filter it, or use analyze_data.")
+                columns = [table.column(c) for c in wanted.columns] or range(len(table.headers))
+                # Copied text is never a formula, whatever it starts with.
+                rows = [[table.headers[c] for c in columns],
+                        *([f"'{v}" if isinstance(v := row[c], str) and v.startswith("=") else v for c in columns] for row in table.rows)]
+                for header, formula in wanted.add_columns.items():
+                    rows[0].append(header)
+                    for number, row in enumerate(rows[1:], start=2):
+                        row.append(formula.replace("{row}", str(number)))
+                sources.append(name)
+                letters = ", ".join(f"{documents.get_column_letter(i)}={h}" for i, h in enumerate(rows[0], start=1))
+                copied.append(f"{documents.sheet_title(sheet.name)}: {len(table.rows):,} rows copied, in rows 2 to {len(table.rows) + 1}. {letters}"
+                              + (" (duplicates left out)" if wanted.drop_duplicates else "") + (f". Only where {tables.describe_filters(wanted.filters)}" if wanted.filters else ""))
+            sheets.append((sheet.name, rows))
+        sources = list(dict.fromkeys(sources))
+        if sources and not any(s.name.lower() == "sources" for s in args.sheets):
+            sheets.append(("Sources", [["File"], *([s] for s in sources)]))
+        content = documents.build_workbook(sheets, self.agent.font, {s.name: s.formats for s in args.sheets})
+        parts = [self._save(args.filename, ".xlsx", content, sources), *copied]
+        if results := documents.calculated(content):
+            parts.append(f"Calculated:\n{results}")
+        return "\n".join(parts)
 
     def _update_spreadsheet(self, args: UpdateSpreadsheet) -> str:
-        if not args.append_rows and not args.set_cells:
+        if not args.append_rows and not args.set_cells and not args.formats:
             raise ToolError("nothing to change")
+        if args.filename.lower() == LOG_NAME.lower():
+            raise ToolError(f"{LOG_NAME} keeps itself up to date")
         cells = {edit.cell: edit.value for edit in args.set_cells}
         with self.rules.drive:
-            before = self.office.read_file(args.filename)
-            after = documents.edit_workbook(before, args.sheet, args.append_rows, cells, self.agent.font)
-            self.office.write_file(args.filename, after)
-        self.ledger.record(self.now(), "edit", self.agent.id, name=args.filename, paused=self.pacer.seconds)
-        return "Saved."
+            name, before = self._content(args.filename)
+            if name.startswith(records.CABINET):
+                raise ToolError("the filing cabinet is read-only. Copy what you need into a new workbook.")
+            after = documents.edit_workbook(before, args.sheet, args.append_rows, cells, self.agent.font, args.formats)
+            self.office.write_file(name, after)
+        self.log.wrote(after, name, self.agent.id, [], before)
+        self.ledger.record(self.now(), "edit", self.agent.id, name=name, paused=self.pacer.seconds)
+        results = documents.calculated(after)
+        return "Saved." + (f"\nCalculated:\n{results}" if results else "")
 
     def _create_document(self, args: CreateDocument) -> str:
-        return self._save(args.filename, ".docx", self._document(args.title, args.content))
+        sources = self._sources(args.sources)
+        listed = "\n\n# Sources\n" + "\n".join(f"- {s}" for s in sources) if sources else ""
+        return self._save(args.filename, ".docx", self._document(args.title, args.content + listed), sources)
 
     def _document(self, title: str, content: str) -> bytes:
         return documents.build_document(title, content, self.agent.name, self.company.name, self.agent.font)

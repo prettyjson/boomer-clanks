@@ -42,6 +42,10 @@ class Ledger:
             "spreadsheets": sum(f.endswith(".xlsx") for f in files),
             "word_documents": sum(f.endswith(".docx") for f in files),
             "files_named_final": sum("FINAL" in f for f in files),
+            "requests": kinds["request"],
+            "delivered": kinds["deliver"],
+            "checked": kinds["review"],
+            "sent_back": sum(e["kind"] == "review" and not e["approved"] for e in entries),
             "shifts": kinds["shift"],
             "pause_hours": round(sum(e.get("paused", 0) for e in entries) / 3600, 1),
         }

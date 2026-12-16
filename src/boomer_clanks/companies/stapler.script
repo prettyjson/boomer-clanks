@@ -356,7 +356,7 @@ beats:
             # Acknowledgements
             This would not have been possible without Ron's question at 3:04.
       - send_email:
-          to: [ron, pat]
+          to: [ron]
           cc: [linda, gary, doug, phyllis, tyler]
           subject: "Project IRON JAW: Final Recommendation"
           attachments: ["Project IRON JAW - Final Recommendation.docx"]
@@ -375,10 +375,9 @@ beats:
   - who: ron
     at: "16:00"
     do:
-      - reply_email:
-          reply_to: "Stapler"
-          from: pat
-          body: "DONE. Great work by Craig."
+      - deliver_work:
+          work_request: WR-001
+          message: "DONE. Great work by Craig."
   - who: tyler
     at: "16:00"
     do:

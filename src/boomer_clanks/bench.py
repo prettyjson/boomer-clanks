@@ -21,7 +21,7 @@ from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
 from .brains import ClaudeBrain
-from .config import Agent, Company, Human, Limits, load_company
+from .config import Agent, Company, Human, Limits, Pace, load_company
 from .costs import PRICES, Meter
 from .ledger import Ledger
 from .office.fake_graph import FakeGraph
@@ -57,15 +57,16 @@ def synthetic_company(size: int, flat: bool = False) -> Company:
     return Company(
         name="Benchmark & Sons", agents=agents,
         humans=[Human(id="pat", name="Pat Whitfield", title="The Human", email="pat@bench.example", owner=True)],
-        limits=Limits(daily_budget_usd=1e9, replies_per_thread=10**9, tool_rounds_per_shift=10))
+        limits=Limits(daily_budget_usd=1e9, replies_per_thread=10**9, pieces_per_request=10**9, levels_per_request=10**9),
+        pace=Pace(follow_up_minutes=0 if flat else 45))
 
 
 class PlaybookClaude:
     """Answers `messages.create` like a diligent employee, from a playbook.
 
-    Task from above: managers pass it to every report and book a team meeting; everyone else builds a
-    spreadsheet and replies with it. Once all the replies are in, managers open every file, add up the totals,
-    write them up in Word and reply upward.
+    Managers split a request between all their reports and book a team meeting; everyone else builds a spreadsheet
+    and hands it in. Managers open and approve what comes back, and once everything is in they add it up in a workbook
+    of their own and hand that in. The boss also writes it up in Word, has a colleague check it, and delivers it.
     """
 
     def __init__(self, company: Company, clock: SimulatedClock, flat: bool = False) -> None:
@@ -80,7 +81,6 @@ class PlaybookClaude:
         self._local = threading.local()
         self._lock = threading.Lock()
         self._received: dict[str, dict[str, str]] = defaultdict(dict)
-        self._task: dict[str, str] = {}
 
     @staticmethod
     def figure(agent_id: str) -> int:
@@ -124,69 +124,99 @@ class PlaybookClaude:
         return SimpleNamespace(stop_reason="end_turn", content=content, usage=usage)
 
     def _plan(self, me: Agent, briefing: str) -> list:
-        mail = [
-            {"id": m[1], "sender": self.company.find(m[2].strip()), "subject": m[3].strip(), "files": (m[4] or "").split(", ")}
-            for m in re.finditer(r"^\[(\S+)\] From: ([^|\n]+)\|.*\nSubject: (.*)\nSent: [^|\n]+(?:\| Attached: (.*))?$",
-                                 briefing, re.M)]
-        tasks = [m for m in mail if m["subject"].startswith("TASK")]
-        replies = [m for m in mail if m["subject"].startswith("RE: TASK")]
-        if tasks:
-            with self._lock:
-                self._task[me.id] = tasks[0]["id"]
-            if self.flat:
-                return [lambda _: [("reply_email", {"message_id": tasks[0]["id"], "reply_all": True,
-                                                    "body": f"TOTAL: {self.figure(me.id)}. {LOREM}"})]]
-            return self._delegate(me) if self.company.reports(me) else self._produce(me)
-        if replies and not self.flat:
-            team = self.company.reports(me)
-            with self._lock:
-                for m in replies:
-                    self._received[me.id][m["sender"].id] = m["files"][0]
-                everyone_in = len(self._received[me.id]) == len(team)
-                files = sorted(self._received[me.id].values())
-            if everyone_in:
-                return self._consolidate(me, files)
-            return [lambda _: [("update_notes", {"content": f"Waiting on the rest of the team.\n{LOREM}"})]]
-        return []
+        if self.flat:
+            task = re.search(r"^\[(\S+)\] From: .*\nSubject: TASK", briefing, re.M)
+            return [lambda _: [("reply_email", {"message_id": task[1], "reply_all": True,
+                                                "body": f"TOTAL: {self.figure(me.id)}. {LOREM}"})]] if task else []
+        plate = briefing.partition("On your plate:")[2].partition("Unread email (")[0]
+        checks = re.findall(r"^(WR-\S+) .* sent this for YOU TO CHECK\. Files: (.*)\.$", plate, re.M)
+        if checks:
+            return self._check(me, [(item, files.split(", ")) for item, files in checks])
+        mine = re.search(r"^(WR-\S+) .*YOURS TO DO(.*)", plate, re.M | re.S)
+        if not mine:
+            return []
+        if ready := re.search(r"It is ready to deliver\. Files: (.*)$", mine[2], re.M):
+            return self._deliver(me, mine[1], ready[1].split(", "))
+        with self._lock:
+            files = self._received.get(me.id)
+        if files:
+            return self._consolidate(me, mine[1], sorted(files.values()))
+        return self._delegate(me, mine[1]) if self.company.reports(me) else self._produce(me, mine[1])
 
-    def _delegate(self, me: Agent) -> list:
+    def _delegate(self, me: Agent, item: str) -> list:
         team = [r.name for r in self.company.reports(me)]
         today = self.clock.now().date()
         return [
             lambda _: [("view_calendar", {"day": today.isoformat(), "people": team})],
             lambda _: [
-                ("send_email", {"to": team, "subject": f"TASK for the {me.id} team",
-                                "body": f"Please put together your part in Excel and reply with it attached. {LOREM}"}),
+                *(("assign_work", {"work_request": item, "to": name, "title": f"Quarterly number for {name}",
+                                   "instructions": f"Please put together your part in Excel and send it back. {LOREM}"}) for name in team),
                 ("schedule_meeting", {"subject": f"{me.id} team check-in", "attendees": team, "minutes": 30,
                                       "start": f"{today}T14:00", "agenda": "Where we are, and what is in the way."}),
                 ("update_notes", {"content": f"Asked the team for their parts. Waiting on all of them.\n{LOREM}"}),
             ]]
 
-    def _produce(self, me: Agent) -> list:
+    def _hand_in(self, me: Agent, item: str, files: list[str], total: int) -> tuple[str, dict]:
+        """Upwards, or to a colleague first when there is nobody above."""
+        if len(self.company.agents) == 1:
+            return "deliver_work", {"work_request": item, "files": files, "message": f"TOTAL: {total}. {LOREM}"}
+        reviewer = {} if me.reports_to else {"reviewer": self.company.reports(me)[0].name}
+        return "submit_work", {"work_request": item, "files": files, "message": f"TOTAL: {total}. {LOREM}"} | reviewer
+
+    def _produce(self, me: Agent, item: str) -> list:
         share, rest = divmod(self.figure(me.id), 10)
         rows = [["Line", "Note", "Amount"]] + [[f"Line {n}", LOREM[:60], share + (rest if n == 1 else 0)] for n in range(1, 11)]
         rows.append(["TOTAL", None, "=SUM(C2:C11)"])
         name = f"Part {me.id}.xlsx"
         return [
             lambda _: [("create_spreadsheet", {"filename": name, "sheets": [{"name": "Part", "rows": rows}]})],
-            lambda _: [("reply_email", {"message_id": self._task[me.id], "attachments": [name],
-                                        "body": f"TOTAL: {self.figure(me.id)}. {LOREM}"})]]
+            lambda _: [self._hand_in(me, item, [name], self.figure(me.id))]]
 
-    def _consolidate(self, me: Agent, files: list[str]) -> list:
-        name = f"Summary {me.id}.docx"
+    def _check(self, me: Agent, items: list[tuple[str, list[str]]]) -> list:
+        local = self._local
 
-        def write(results: str):
-            found = re.findall(r"TOTAL(?:: | \|  \| )(\d+)", results)
-            total = sum(map(int, found))
-            self._local.total = total
-            return [("create_document", {"filename": name, "title": "Summary", "content":
-                     f"# Result\nTOTAL: {total}\n\n# Detail\n{LOREM * 4}"})]
+        def decide(_) -> list:
+            return [("review_work", {"work_request": item, "decision": "approve", "checked": LOREM[:200]}) for item, _ in items]
 
-        return [
-            lambda _: [("read_file", {"filename": f}) for f in files],
-            write,
-            lambda _: [("reply_email", {"message_id": self._task[me.id], "attachments": [name],
-                                        "body": f"TOTAL: {self._local.total}. {LOREM}"})]]
+        def carry_on(results: str) -> list:
+            parent = re.search(r"last open piece of (\S+), so it is back with you", results)
+            if not parent:
+                return [("update_notes", {"content": f"Checked what came in. Waiting on the rest of the team.\n{LOREM}"})]
+            with self._lock:
+                files = sorted(self._received[me.id].values())
+            local.rounds = self._consolidate(me, parent[1], files)
+            return local.rounds.pop(0)(results)
+
+        mine = {item: files[0] for item, files in items if files[0].startswith(("Part", "Summary")) and len(files) == 1}
+        with self._lock:
+            self._received[me.id].update(mine)
+        return [lambda _: [("read_file", {"filename": f}) for _, files in items for f in files], decide,
+                *([carry_on] if mine else [])]
+
+    def _consolidate(self, me: Agent, item: str, files: list[str]) -> list:
+        book, report, local = f"Summary {me.id}.xlsx", f"Report {me.id}.docx", self._local
+        top = not me.reports_to
+
+        def add_up(results: str) -> list:
+            found = list(map(int, re.findall(r"TOTAL \|  \| (\d+)", results)))
+            local.total = sum(found)
+            rows = [["Part", "Note", "Amount"], *([f, LOREM[:60], n] for f, n in zip(files, found, strict=True)),
+                    ["TOTAL", None, f"=SUM(C2:C{len(found) + 1})"]]
+            return [("create_spreadsheet", {"filename": book, "sheets": [{"name": "Summary", "rows": rows}], "sources": files})]
+
+        def write(_) -> list:
+            return [("create_document", {"filename": report, "title": "Quarterly number", "sources": [book],
+                                         "content": f"# Result\nTOTAL: {local.total}\n\n# Detail\n{LOREM * 4}"})]
+
+        return [lambda _: [("read_file", {"filename": f}) for f in files], add_up, *([write] if top else []),
+                lambda _: [self._hand_in(me, item, [book, report] if top else [book], local.total)]]
+
+    def _deliver(self, me: Agent, item: str, files: list[str]) -> list:
+        def send(results: str) -> list:
+            total = re.search(r"TOTAL: (\d+)", results)[1]
+            return [("deliver_work", {"work_request": item, "files": files, "message": f"TOTAL: {total}. {LOREM}"})]
+
+        return [lambda _: [("read_file", {"filename": files[-1]})], send]
 
 
 def _text(content) -> str:

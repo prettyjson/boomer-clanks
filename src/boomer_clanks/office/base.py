@@ -60,7 +60,9 @@ class Event:
 
 
 def thread_key(subject: str) -> str:
-    return re.sub(r"^((re|fw|fwd)\s*:\s*)+", "", subject.strip(), flags=re.I).lower()
+    """The subject without RE:, FW: or a work request number."""
+    bare = re.sub(r"\s*\[WR-\d+(-[A-Z]+)?\]", "", subject).strip()
+    return re.sub(r"^((re|fw|fwd|approved)\s*:\s*)+", "", bare, flags=re.I).lower()
 
 
 class Office(ABC):

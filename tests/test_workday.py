@@ -93,7 +93,7 @@ def test_a_meeting_is_a_reply_all_thread_and_minutes_follow_when_it_ends(buildin
                       (TYLER, f"{IN_SESSION}Kickoff", "tyler heard 2")]
     assert not building.office.files  # Still in the meeting.
     tick(day, 4)
-    assert list(building.office.files) == ["Minutes - Kickoff.docx"]
+    assert "Minutes - Kickoff.docx" in building.office.files
     assert sorted(s[1:] for s in clerk.sittings) == [("gary", ["Minutes: Kickoff"]), ("tyler", ["Minutes: Kickoff"])]
     assert sum(e["kind"] == "meeting" for e in building.ledger.entries) == 1
 
@@ -122,6 +122,7 @@ def test_a_person_cannot_hide_mail_with_the_meeting_prefix(building):
 
 
 def test_failed_shifts_are_retried_then_reported(building):
+    building.company.pace.follow_up_minutes = 0
     building.office.send(PAT, [GARY], [], "Numbers", "please")
 
     def fail(desk, unread):
@@ -157,7 +158,7 @@ def test_spending_freeze_stops_work_and_leaves_mail_unread(building):
     clerk = Clerk(broke)
     tick(workday(building, clerk), 4)
     assert len(clerk.sittings) == 1 and len(building.office.unread(GARY)) == 1
-    assert [e["kind"] for e in building.ledger.entries] == ["freeze"]
+    assert [e["kind"] for e in building.ledger.entries] == ["request", "freeze"]
 
 
 def test_budget_and_meetings_survive_a_restart_and_reset_the_next_day(building, tmp_path):

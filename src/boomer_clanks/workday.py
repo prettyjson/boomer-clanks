@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time as _time
 from collections import Counter
@@ -13,14 +14,19 @@ from pathlib import Path
 from .brains import Brain, ShiftFailed
 from .config import Agent, Company
 from .costs import Meter, SpendingFreeze
-from .desk import Desk, HouseRules, ToolError
-from .documents import plain_text
+from .desk import Desk, HouseRules
+from .documents import build_workbook, plain_text
+from .forms import ToolError
 from .ledger import Ledger
 from .office import Email, Event, Office, OfficeError
 from .pace import Pacer, SimulatedClock, WallClock
+from .records import Records
+from .worklog import FILE_NAME, Item, WorkLog
 
 IN_SESSION = "[In session] "
 MAX_ATTEMPTS = 3
+FILED = re.compile(r"Approved: .*\[WR-\d+-[A-Z]+\]$")
+"""Good news about a finished piece. Nobody has to sit down to read it."""
 
 
 class State:
@@ -59,7 +65,8 @@ class State:
 class Workday:
     def __init__(self, company: Company, office: Office, brain: Brain, ledger: Ledger,
                  clock: SimulatedClock | WallClock, meter: Meter | None = None, workers: int = 32,
-                 state: State | None = None, pacer: Pacer | None = None) -> None:
+                 state: State | None = None, pacer: Pacer | None = None, log: WorkLog | None = None,
+                 cabinet: Records | None = None) -> None:
         self.company = company
         self.office = office
         self.brain = brain
@@ -70,21 +77,28 @@ class Workday:
         self.meter.spent = max(self.meter.spent, self.state.spent)
         self.pacer = pacer or Pacer(company.pace.seconds_before_acting, live=not clock.simulated)
         self.rules = HouseRules()
+        self.log = log or WorkLog()
+        self.cabinet = cabinet or Records()
         self.workers = workers
         self.frozen = False
+        self.budget_renews = True
+        """Each morning. Not when a simulated week is really one afternoon of spending."""
         self._attempts: Counter[str] = Counter()
 
     def desk(self, agent: Agent) -> Desk:
-        return Desk(agent, self.company, self.office, self.ledger, self.rules, self.pacer, self.clock.now)
+        return Desk(agent, self.company, self.office, self.ledger, self.rules, self.pacer, self.clock.now,
+                    self.log, self.cabinet)
 
     # The day
 
     def open_office(self, pool: ThreadPoolExecutor) -> None:
         today = self.clock.now().date()
         if self.state.day != today.isoformat():
-            self.state.day, self.state.spent, self.state.done = today.isoformat(), 0.0, set()
-            self.frozen = False
-            self.meter.reset()
+            self.state.day, self.state.done = today.isoformat(), set()
+            self.cabinet.refresh()
+            if self.budget_renews:
+                self.frozen = False
+                self.meter.reset()
         list(pool.map(lambda a: self._block_rituals(a, today), self.company.agents))
 
     def _block_rituals(self, agent: Agent, today: date) -> None:
@@ -106,6 +120,18 @@ class Workday:
         finally:
             self.state.spent = self.meter.spent
             self.state.save()
+            self._update_log()
+
+    def _update_log(self) -> None:
+        if not self.log.changed:
+            return
+        self.log.changed = False
+        self.log.save()
+        names = {p.id: p.name for p in self.company.everyone}
+        try:
+            self.office.write_file(FILE_NAME, build_workbook([("Requests", self.log.table(lambda i: names.get(i, i)))]))
+        except OfficeError as error:
+            self.ledger.record(self.clock.now(), "problem", "building", error=f"{FILE_NAME}: {error}")
 
     def _tick(self, now: datetime, pool: ThreadPoolExecutor) -> None:
         looked = zip(self.company.agents, pool.map(lambda a: self._day(a, now), self.company.agents), strict=True)
@@ -129,6 +155,34 @@ class Workday:
                     on_tick(self)
                 self.clock.advance(self.company.tick_minutes)
             self._send_minutes(self.clock.now(), pool)
+
+    def run_until_done(self, days: int = 5, on_tick=None) -> None:
+        """Work through every open request, however many simulated days it takes."""
+        self.budget_renews = False
+        worked: set[date] = set()
+        with ThreadPoolExecutor(self.workers) as pool:
+            while not self.frozen and (self.log.active() or self._unopened()):
+                now = self.clock.now()
+                if now.weekday() > 4 or now.time() >= self.company.closes:
+                    tomorrow = now.date() + timedelta(days=1)
+                    self.clock.set(datetime.combine(tomorrow, self.company.opens, self.company.tz))
+                    continue
+                if now.time() < self.company.opens:
+                    self.clock.set(datetime.combine(now.date(), self.company.opens, self.company.tz))
+                    continue
+                worked.add(now.date())
+                if len(worked) > days:
+                    return
+                self.open_office(pool)
+                self.tick(pool)
+                if on_tick:
+                    on_tick(self)
+                self.clock.advance(self.company.tick_minutes)
+
+    def _unopened(self) -> bool:
+        """Whether a person's email is still waiting for its first reader."""
+        return any((person := self.company.find(m.sender)) and not self.company.is_agent(person)
+                   for a in self.company.agents for m in self.office.unread(a.email))
 
     def run_forever(self, sleep=_time.sleep, stop=lambda: False) -> None:
         with ThreadPoolExecutor(self.workers) as pool:
@@ -166,7 +220,17 @@ class Workday:
                     self.office.mark_read(agent.email, email.id)
                 elif email.subject.startswith(IN_SESSION) and self.company.agents_by_email.get(email.sender.lower()):
                     self.office.mark_read(agent.email, email.id)
-                elif now - email.sent >= patience:
+                elif now - email.sent < patience:
+                    continue
+                elif self.company.agents_by_email.get(email.sender.lower()):
+                    if FILED.match(email.subject):
+                        self.office.mark_read(agent.email, email.id)
+                    else:
+                        ready.append(email)
+                else:
+                    if f"received:{agent.id}:{email.id}" not in self.state.done:
+                        self.desk(agent).receive(email)
+                        self.state.claim(f"received:{agent.id}:{email.id}")
                     ready.append(email)
         except OfficeError as error:
             self.ledger.record(now, "problem", agent.id, error=str(error))
@@ -174,8 +238,11 @@ class Workday:
 
     def _sit_down(self, agent: Agent, unread: list[Email], today: list[Event], now: datetime) -> None:
         reminders = [e for e in today if e.is_reminder and e.start <= now and f"reminder:{e.uid}" not in self.state.done]
-        if not (unread or reminders or self.brain.wants_shift(agent, now)) or self.frozen:
+        patience = self.company.pace.follow_up_minutes
+        sitting = self.log.overdue_moves(agent.id, now, patience) if patience else []
+        if not (unread or reminders or sitting or self.brain.wants_shift(agent, now)) or self.frozen:
             return
+        before = {item.id: item.touched for item in sitting}
         desk = self.desk(agent)
         self.pacer.start()
         self.pacer.pause()
@@ -191,6 +258,7 @@ class Workday:
             if self._attempts[key] < MAX_ATTEMPTS:
                 return
             self.ledger.record(now, "gave_up", agent.id, subjects=[m.subject for m in unread])
+        self._follow_up([i for i in sitting if i.touched == before[i.id] and self.log.court(i) == agent.id], agent, now)
         for reminder in reminders:
             self.state.claim(f"reminder:{reminder.uid}")
         try:
@@ -199,6 +267,24 @@ class Workday:
         except OfficeError as error:
             self.ledger.record(now, "problem", agent.id, error=str(error))
         self.ledger.record(now, "shift", agent.id, read=len(unread), seconds=self.pacer.total)
+
+    def _follow_up(self, unmoved: list[Item], agent: Agent, now: datetime) -> None:
+        """Work that did not move gets another reminder. After enough of those, the person who asked is told."""
+        self.log.nudge(unmoved, now)
+        for item in unmoved:
+            request = self.log.root(item)
+            if item.nudges < self.company.limits.nudges_before_stuck or not request.live:
+                continue
+            owner = self.desk(self.company.agents_by_id[request.owner])
+            where = "" if item is request else f" The piece called \"{item.title}\" has not moved."
+            try:
+                owner._write_back(request, f"This request has stalled, and nothing more will happen until somebody steps in. It is with "
+                                           f"{agent.name}.{where}\n\nReply to this email with whatever might help, or just ask "
+                                           f"for it to be tried again. This is an automatic message.", [])
+            except (ToolError, OfficeError) as error:
+                self.ledger.record(now, "problem", agent.id, error=str(error))
+            self.log.finish(request, "stuck", now)
+            self.ledger.record(now, "stuck", agent.id, item=item.id, title=request.title)
 
     def _freeze(self, now: datetime, reason: str) -> None:
         if not self.frozen:

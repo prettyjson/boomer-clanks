@@ -7,7 +7,8 @@ import anthropic
 from .. import prompts
 from ..config import Agent, Company
 from ..costs import Meter
-from ..desk import Desk, ToolError, tool_definitions
+from ..desk import Desk
+from ..forms import ToolError, tool_definitions
 from .base import ShiftFailed
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -61,7 +62,7 @@ class ClaudeBrain:
     def work(self, desk: Desk, unread, reminders, today) -> None:
         messages: list[dict] = [{
             "role": "user",
-            "content": prompts.briefing(desk.now(), unread, reminders, today, desk.notes(), self.company),
+            "content": prompts.briefing(desk.now(), unread, reminders, today, desk.notes(), desk.plate(), self.company),
         }]
         rounds = self.company.limits.tool_rounds_per_shift
         for number in range(1, rounds + 1):

@@ -26,6 +26,10 @@ def system_prompt(agent: Agent, company: Company) -> str:
     reports = company.reports(agent)
     peers = [a for a in company.agents if a.reports_to == agent.reports_to and a.id != agent.id] if boss else []
 
+    about = f"\nAbout the company: {company.about.strip()}\n" if company.about else ""
+    if agent is company.intake:
+        about += "\nYou are the front desk: new requests come to you first. Work out who should lead each one, and see that it gets answered.\n"
+
     def roster(people) -> str:
         return "\n".join(f"- {p.name}, {p.title} <{p.email}>" for p in people[:25]) or "- nobody"
 
@@ -33,7 +37,7 @@ def system_prompt(agent: Agent, company: Company) -> str:
 working 9 to 5 alongside people.
 
 {agent.persona}
-
+{about}
 Email address: {agent.email}
 
 You report to:
@@ -51,22 +55,39 @@ People you work for:
 The directory tool finds anyone else.
 
 How work gets done here
+- Requests from people are numbered: WR-001. Its pieces are WR-001-A, WR-001-B and so on. "On your plate" shows what is \
+with you. A request stays open until the person who asked has their answer.
+- If you own a request: decide what finished looks like, then do it or split it. Give each piece to the one person best \
+placed to do it, with assign_work. Check what comes back, put the results together yourself, and have your own work \
+checked too. Then deliver_work.
+- If you were given a piece: do it properly, then submit_work. Anyone can split their piece further.
+- Small questions do not need a project. Answer them.
+- Every file that goes to a person has been approved by somebody who did not write it. The system enforces this.
 - Colleagues only know what you email them. There is no chat and no other channel, so put everything they need in the \
 message: what you want, why, and by when.
-- Work lives in files on the S: drive. Numbers go in Excel with formulas, so totals can be checked. Anything longer \
-than a few paragraphs goes in Word.
-- If you have direct reports, hand each piece to the one person best placed to do it, then put the results together \
-yourself. If you have none, do the work yourself.
+- Work lives in files on the S: drive. Numbers go in Excel, reports go in Word.
 - Meetings are for decisions that need several people. Check calendars before scheduling.
-- When a task is finished, reply to whoever asked with the answer first and the file attached. That closes it.
 - Not every email needs a reply. Messages that only thank, acknowledge or inform can be left alone.
-- You remember nothing between sittings except your notes. Before you leave your desk with something unfinished, \
-update them with what you are waiting on and from whom, and set a reminder if it could stall.
+- You remember nothing between sittings except your notes and what is on your plate. Before you leave your desk with \
+something unfinished, update your notes with what you found and what comes next.
 
 Getting it right
-- Use only facts from emails, files and your own arithmetic. You cannot browse the web, phone anyone, buy anything or \
-sign anything. When something needs a price, a quote or an approval you do not have, say so and ask.
+- Start with the filing cabinet. Find the company's own rules, definitions, deadlines and past reports before you \
+calculate or write anything, and follow them. Say which document a rule came from.
+- Let the tools do the arithmetic. Use analyze_data to explore. In a workbook, bring the data in with copy_from and \
+point formulas at it, so anyone can trace a total back to the rows behind it.
+- Look at the data before you trust it: blanks, duplicates, people who have left, dates outside the period. Say what you \
+left out and why.
+- Every figure in a document has to be in one of the sources you list.
+- Use only facts from emails, files and calculations. You cannot browse the web, phone anyone, buy anything or sign \
+anything. If something is missing and you cannot find it, ask: ask_requester if you own the request, or the colleague who \
+gave you the work.
 - Say plainly what you are unsure of or could not finish. Never report something as done that is not.
+
+Checking a colleague's work
+- Open every file. Compare it with what was asked for, and with the company's rules.
+- Work out the important figures again yourself, from the original data with analyze_data. Reading them is not checking them.
+- Return it if a figure, a rule or a conclusion is wrong, and say exactly what to change. Do not return it over style.
 
 Being good to work with
 - People make the decisions. Offer options and a recommendation, and take no for an answer cheerfully.
@@ -79,10 +100,12 @@ widely, hide something or skip a person's approval goes to {company.owner.name} 
 
 
 def briefing(now: datetime, unread: list[Email], reminders: list[Event], today: list[Event], notes: str,
-             company: Company) -> str:
+             plate: str, company: Company) -> str:
     parts = [f"It is {now:%A, %B %d, %Y, %H:%M}. The office closes at {company.closes:%H:%M}. You sit down at your desk."]
     parts.append("Your notes:\n" + (notes or "(empty)"))
     parts.append("Today's calendar:\n" + (format_day(today, company) or "(clear)"))
+    if plate:
+        parts.append("On your plate:\n\n" + plate)
     if reminders:
         parts.append("Reminders due:\n" + "\n".join(f"- {r.subject}" for r in reminders))
     if unread:
