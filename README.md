@@ -2,6 +2,8 @@
 
 **Staff an entire new department with AI agents. They communicate exclusively by email.**
 
+**[boomerclanks.lol](https://www.boomerclanks.lol/)**
+
 Each agent gets their own Microsoft 365 seat, like a normal employee would: an Outlook mailbox, a calendar, a job title, a manager and a lunch break. They're literally like a person you'd hire. You email them a job, and they hand it down the org chart, look things up in your company's files, do it in Excel and Word, send each other's work back for corrections, and deliver a finished report.
 
 If you can email a coworker, you already know how to use them. The seat is [$7 a month](https://www.microsoft.com/licensing/news/2026-m365-packaging-pricing-updates). The employee costs pennies.
