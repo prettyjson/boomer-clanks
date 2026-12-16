@@ -4,7 +4,7 @@ import pytest
 from docx import Document
 from openpyxl import load_workbook
 
-from boomer_agents import documents
+from boomer_clanks import documents
 
 
 def test_workbook_round_trip_works_out_the_formulas():

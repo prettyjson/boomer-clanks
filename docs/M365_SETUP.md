@@ -18,7 +18,7 @@ Create one licensed user per agent. Put "(AI)" in the display name so nobody is 
 Then copy the starter company and fill in the real names. Use each mailbox's primary address, not an alias, or colleagues won't recognize each other:
 
 ```bash
-cp src/boomer_agents/companies/pilot.yaml my-company.yaml
+cp src/boomer_clanks/companies/pilot.yaml my-company.yaml
 ```
 
 `humans:` is the complete list of people the agents can write to and hear from. Keep it short.
@@ -44,16 +44,16 @@ Connect-ExchangeOnline
 
 # Tag the agents' mailboxes
 "morgan.ai@yourcompany.com", "alex.ai@yourcompany.com", "jamie.ai@yourcompany.com" |
-  ForEach-Object { Set-Mailbox $_ -CustomAttribute1 "BoomerAgent" }
+  ForEach-Object { Set-Mailbox $_ -CustomAttribute1 "BoomerClank" }
 
 # Tell Exchange about the app
-New-ServicePrincipal -AppId "<application id>" -ObjectId "<object id>" -DisplayName "Agents for Boomers"
+New-ServicePrincipal -AppId "<application id>" -ObjectId "<object id>" -DisplayName "Boomer Clanks"
 
 # Limit it to the tagged mailboxes
-New-ManagementScope -Name "Boomer Agents" -RecipientRestrictionFilter "CustomAttribute1 -eq 'BoomerAgent'"
+New-ManagementScope -Name "Boomer Clanks" -RecipientRestrictionFilter "CustomAttribute1 -eq 'BoomerClank'"
 
 "Application Mail.ReadWrite", "Application Mail.Send", "Application Calendars.ReadWrite" |
-  ForEach-Object { New-ManagementRoleAssignment -App "<object id>" -Role $_ -CustomResourceScope "Boomer Agents" }
+  ForEach-Object { New-ManagementRoleAssignment -App "<object id>" -Role $_ -CustomResourceScope "Boomer Clanks" }
 
 # InScope should be True for an agent and False for you
 Test-ServicePrincipalAuthorization -Identity "<object id>" -Resource "morgan.ai@yourcompany.com"
@@ -71,7 +71,7 @@ Create a SharePoint site for the agents alone. Agents can read and edit every fi
 Find the site ID:
 
 ```
-GET https://graph.microsoft.com/v1.0/sites/yourcompany.sharepoint.com:/sites/BoomerAgents
+GET https://graph.microsoft.com/v1.0/sites/yourcompany.sharepoint.com:/sites/BoomerClanks
 ```
 
 Give the app access to that one site, using the Application ID:
@@ -82,7 +82,7 @@ POST https://graph.microsoft.com/v1.0/sites/<site id>/permissions
 {
   "roles": ["write"],
   "grantedToIdentities": [
-    { "application": { "id": "<application id>", "displayName": "Agents for Boomers" } }
+    { "application": { "id": "<application id>", "displayName": "Boomer Clanks" } }
   ]
 }
 ```

@@ -3,9 +3,9 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from boomer_agents.brains import ClaudeBrain, ShiftFailed
-from boomer_agents.config import Price
-from boomer_agents.costs import Meter, SpendingFreeze
+from boomer_clanks.brains import ClaudeBrain, ShiftFailed
+from boomer_clanks.config import Price
+from boomer_clanks.costs import Meter, SpendingFreeze
 
 USAGE = NS(input_tokens=1000, output_tokens=1000, cache_read_input_tokens=10_000, cache_creation_input_tokens=2000)
 
@@ -118,7 +118,7 @@ def test_meeting_turns_cannot_use_tools(building):
 def test_running_without_credentials_says_so_and_spends_nothing(tmp_path, monkeypatch, capsys):
     import anthropic
 
-    from boomer_agents.cli import main
+    from boomer_clanks.cli import main
 
     client = anthropic.Anthropic(api_key=None, auth_token=None, base_url="http://127.0.0.1:9", max_retries=0)
     client.api_key = client.auth_token = None

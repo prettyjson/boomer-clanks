@@ -3,10 +3,10 @@ from datetime import timedelta
 import pytest
 import requests
 
-from boomer_agents.doctor import examine
-from boomer_agents.office import OfficeError
-from boomer_agents.office.fake_graph import FakeGraph, Reply
-from boomer_agents.office.graph import DryRunOffice, GraphClient, GraphError, GraphOffice
+from boomer_clanks.doctor import examine
+from boomer_clanks.office import OfficeError
+from boomer_clanks.office.fake_graph import FakeGraph, Reply
+from boomer_clanks.office.graph import DryRunOffice, GraphClient, GraphError, GraphOffice
 
 PAT, GARY, CRAIG = (f"{n}@consolidated.example" for n in ("pat", "gary", "craig"))
 

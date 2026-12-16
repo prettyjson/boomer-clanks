@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agents-for-boomers"
+name = "boomer-clanks"
 version = "0.1.0"
 description = "An AI agent swarm that communicates exclusively through Outlook, Excel, Word and meetings."
 readme = "README.md"
@@ -12,8 +12,10 @@ requires-python = ">=3.11"
 dependencies = [
   "anthropic>=2.21,<3",
   "msal>=1.31",
+  "lxml>=5",
   "openpyxl>=3.1",
   "pydantic>=2.9",
+  "pypdf>=5",
   "python-docx>=1.1",
   "pyyaml>=6.0",
   "requests>=2.32",
@@ -24,10 +26,10 @@ dependencies = [
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
-boomer = "boomer_agents.cli:main"
+boomer = "boomer_clanks.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/boomer_agents"]
+packages = ["src/boomer_clanks"]
 
 [tool.ruff]
 line-length = 110

@@ -4,9 +4,9 @@ import re
 import pytest
 import yaml
 
-from boomer_agents import bench
-from boomer_agents.cli import main
-from boomer_agents.config import Company, load_company
+from boomer_clanks import bench
+from boomer_clanks.cli import main
+from boomer_clanks.config import Company, load_company
 
 
 def test_the_demo_day_runs_without_a_hitch(tmp_path, capsys):

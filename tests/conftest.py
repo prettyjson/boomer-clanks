@@ -3,11 +3,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from boomer_agents.config import load_company
-from boomer_agents.desk import Desk, HouseRules
-from boomer_agents.ledger import Ledger
-from boomer_agents.office.simulated import SimulatedOffice
-from boomer_agents.pace import Pacer, SimulatedClock
+from boomer_clanks.config import load_company
+from boomer_clanks.desk import Desk, HouseRules
+from boomer_clanks.ledger import Ledger
+from boomer_clanks.office.simulated import SimulatedOffice
+from boomer_clanks.pace import Pacer, SimulatedClock
 
 
 @pytest.fixture

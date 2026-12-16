@@ -3,12 +3,12 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from boomer_agents.brains import ShiftFailed
-from boomer_agents.costs import SpendingFreeze
-from boomer_agents.ledger import Ledger
-from boomer_agents.office import OfficeError
-from boomer_agents.pace import Pacer
-from boomer_agents.workday import IN_SESSION, State, Workday
+from boomer_clanks.brains import ShiftFailed
+from boomer_clanks.costs import SpendingFreeze
+from boomer_clanks.ledger import Ledger
+from boomer_clanks.office import OfficeError
+from boomer_clanks.pace import Pacer
+from boomer_clanks.workday import IN_SESSION, State, Workday
 
 PAT, RON, GARY, CRAIG, TYLER = (f"{n}@consolidated.example" for n in ("pat", "ron", "gary", "craig", "tyler"))
 

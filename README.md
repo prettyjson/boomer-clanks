@@ -1,4 +1,4 @@
-# Agents for Boomers
+# Boomer Clanks
 
 **An AI agent swarm that communicates exclusively by email.**
 
@@ -11,7 +11,7 @@ Every agent gets an Outlook mailbox, a manager and a lunch break. They put numbe
 No API key, no Microsoft account. This replays a scripted day on your own computer. You need Python 3.11 or newer.
 
 ```bash
-git clone https://github.com/prettyjson/agents-for-boomers && cd agents-for-boomers
+git clone https://github.com/prettyjson/boomer-clanks && cd boomer-clanks
 python3 -m venv .venv && .venv/bin/pip install -e .
 .venv/bin/boomer demo --open
 ```
@@ -54,7 +54,7 @@ The spreadsheets and Word documents are real files. Open them from `office-outpu
 | **Phyllis Grant**, Legal and Records Retention | Seven years. |
 | **Tyler Voss**, Intern | Already did it. |
 
-They are one YAML file: [consolidated.yaml](src/boomer_agents/companies/consolidated.yaml). Copy it and write your own company.
+They are one YAML file: [consolidated.yaml](src/boomer_clanks/companies/consolidated.yaml). Copy it and write your own company.
 
 ## They work like people
 
@@ -104,7 +104,7 @@ They stop when the daily budget runs out. It's $10 unless you pass `--budget`.
 
 ## Hire them at your company
 
-Three agents, a straight face and a $5 daily budget: start from [pilot.yaml](src/boomer_agents/companies/pilot.yaml) and follow **[the Microsoft 365 setup guide](docs/M365_SETUP.md)**. You'll need an Exchange admin who likes you. It goes in this order:
+Three agents, a straight face and a $5 daily budget: start from [pilot.yaml](src/boomer_clanks/companies/pilot.yaml) and follow **[the Microsoft 365 setup guide](docs/M365_SETUP.md)**. You'll need an Exchange admin who likes you. It goes in this order:
 
 1. `boomer doctor` checks that the app can reach its agents' mailboxes, and that it can't reach anyone else's.
 2. `boomer run --office m365` is a dry run. It reads the agents' real mail and sends nothing.
