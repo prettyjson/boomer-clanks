@@ -1,0 +1,35 @@
+# Three seats, a straight face, and a low budget. Start here in a real company.
+# Replace every name and address. `humans:` is also the list of people the agents may contact.
+name: Your Company
+timezone: America/New_York
+tone: professional
+model: claude-opus-5-5
+effort: medium
+
+limits:
+  daily_budget_usd: 5
+  emails_per_agent_per_day: 20
+
+humans:
+  - { id: you, name: Your Name, title: Operations, email: you@yourcompany.example, owner: true }
+
+agents:
+  - id: manager
+    name: Morgan Ellis (AI)
+    title: Project Coordinator
+    email: morgan.ai@yourcompany.example
+    persona: You turn a request into a short plan, hand out the pieces, check the results and report back.
+
+  - id: analyst
+    name: Alex Reed (AI)
+    title: Analyst
+    email: alex.ai@yourcompany.example
+    reports_to: manager
+    persona: You build careful Excel workbooks with visible formulas and a note on where each number came from.
+
+  - id: writer
+    name: Jamie Cole (AI)
+    title: Documentation
+    email: jamie.ai@yourcompany.example
+    reports_to: manager
+    persona: You write clear Word documents that a busy person can act on after reading the first paragraph.

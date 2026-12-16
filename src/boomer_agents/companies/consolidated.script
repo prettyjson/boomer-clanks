@@ -1,0 +1,412 @@
+# The stapler. Played by `boomer demo` with no AI and no API key.
+humans:
+  - at: "08:00"
+    from: pat
+    to: [ron]
+    subject: Stapler
+    body: |
+      Hi Ron,
+
+      The stapler on my desk is jammed. Could someone order a replacement? They're about $20.
+
+      Thanks,
+      Pat
+  - at: "16:15"
+    from: pat
+    to: [ron, craig]
+    subject: "Stapler: all set"
+    body: |
+      Got it, thank you all. Works great.
+
+      Separately, and no rush at all: the printer is low on toner.
+
+      Pat
+
+meetings:
+  "Project IRON JAW: Kickoff":
+    lines:
+      craig: "Thanks for making the time, everyone. Before we talk staplers, I want to align on what success looks like. Let's go around the room."
+      linda: "Ron can't join. He's on with his guy at the dealership until 10:30. He asked me to say he supports whatever this is."
+      gary: "I have us at $19.99 against a budget of zero. There was no stapler line in the plan. I've added a tab."
+      doug: "Happy to run three quotes. One of my guys only takes faxes, so call it end of morning."
+      dale: "Has anyone looked at the old stapler? Nine times out of ten you take the staples out, count to ten, and put them back in."
+      phyllis: "If we dispose of the old one, it has to go on the asset register first. It's older than the asset register, so that will need a memo."
+      tyler: "I have an extra stapler. It's in my desk. It works. I could walk it over right now."
+    minutes: |
+      # Decisions
+      - Success will look like a stapler.
+      - Tyler's comment to be taken offline.
+
+      # Action items
+      | Owner | Action | Due |
+      | Doug | Three quotes | Today, before lunch |
+      | Gary | Stapler budget | Ongoing |
+      | Phyllis | Disposal memo | Today |
+      | Craig | Schedule a meeting to prepare for the next meeting | Today |
+
+      # Still open
+      - Whether we need a stapler
+  "IRON JAW: Pre-Read Alignment (prep for the 3:00)":
+    lines:
+      craig: "Quick one. I want to make sure there are no surprises in the 3:00, so let's have the 3:00 now, but shorter."
+      gary: "Which tracker is everyone looking at? I'm in v3_FINAL. If you're in v2, please close it."
+      doug: "The fax came through. It's a menu. I think I sent it to the wrong number, but the prices are good."
+    minutes: |
+      # Decisions
+      - We are ready for the 3:00.
+
+      # Action items
+      | Owner | Action | Due |
+      | Gary | Tell everyone which version is final | Before the next final version |
+
+      # Still open
+      - The fax
+  "Ergonomic Stapling (MANDATORY)":
+    lines:
+      barb: "Welcome, welcome! There are muffins in spirit. Slide one: your wrist is a TEAM PLAYER."
+      craig: "Great energy, Barb. Can this count toward project hours?"
+      gary: "It's already in the tracker."
+      doug: "Nothing to add from my side."
+      dale: "Is this being recorded? If so, I need to make room on the drive."
+      linda: "We have this room until 2:30. There's a birthday after us."
+      phyllis: "I'll need a sign-in sheet. Seven-year retention."
+      tyler: "I do still have the stapler, if a demo would help."
+    minutes: |
+      # Decisions
+      - Everyone present is certified to staple through next December.
+
+      # Action items
+      | Owner | Action | Due |
+      | Everyone | Sign the sign-in sheet | Friday |
+
+      # Still open
+      - Muffins
+  "IRON JAW: Steering Committee":
+    lines:
+      craig: "We're here to select a stapler. You should all have the pre-read, the vendor comparison, the charter and the minutes from the pre-read meeting."
+      ron: "Why don't we just use an extra one? Somebody in this building must have an extra stapler."
+      linda: "Ron has a hard stop at 4."
+      gary: "That's the best cost scenario I've seen all day. It saves $19.99. I'd have to add a tab."
+      doug: "I can let my guys down easy. I'll keep the menu."
+      phyllis: "An internal transfer needs no disposal memo. I withdraw the memo. I'll keep a copy of the memo."
+      tyler: "Per my last email, I have one."
+    minutes: |
+      # Decisions
+      - Use an existing stapler. Credit to Ron for the idea.
+
+      # Action items
+      | Owner | Action | Due |
+      | Tyler | Walk the stapler over | Already done, apparently |
+      | Craig | Final recommendation | Today |
+
+      # Still open
+      - Lessons learned (recurring, no end date)
+
+beats:
+  - who: ron
+    at: "08:15"
+    do:
+      - send_email:
+          to: [craig]
+          cc: [linda]
+          subject: "STAPLER"
+          body: "Craig. Pat needs a stapler. What is our stapler strategy? Run with it."
+  - who: barb
+    at: "08:15"
+    do:
+      - send_email:
+          to: [ron, linda, craig, gary, doug, dale, phyllis, tyler]
+          subject: "FRIENDLY REMINDER: Refrigerator Clean-Out is FRIDAY!!"
+          importance: high
+          body: |
+            Good morning team!!
+
+            Anything without a name AND a date will be released back into the wild on Friday at 3:00.
+
+            Whoever owns the soup: we need to talk about the soup.
+  - who: craig
+    at: "08:30"
+    do:
+      - create_document:
+          filename: "Project IRON JAW - Charter"
+          title: "Project IRON JAW: Charter"
+          content: |
+            # Background
+            On the morning of record, a stapler jammed. This document exists so that we never have to wonder what we did next.
+
+            # Objective
+            Return one (1) colleague to full stapling capability.
+
+            # Success criteria
+            - Paper enters the stapler as several sheets and leaves as one unit
+            - Stakeholders feel heard
+
+            # Governance
+            | Role | Name |
+            | Executive sponsor | Ron Kowalczyk |
+            | Project lead | Craig Lund |
+            | Spreadsheets | Gary Pruitt |
+            | Does the work | Tyler Voss |
+      - schedule_meeting:
+          subject: "Project IRON JAW: Kickoff"
+          attendees: [linda, gary, doug, dale, phyllis, tyler]
+          start: "09:30"
+          minutes: 60
+          agenda: "1. Introductions (we all know each other). 2. What is a stapler to us. 3. Next meeting."
+      - send_email:
+          to: [gary, doug, dale, phyllis, tyler]
+          cc: [linda]
+          subject: "Project IRON JAW"
+          attachments: ["Project IRON JAW - Charter.docx"]
+          body: |
+            Team,
+
+            Ron has asked us to own the stapler workstream. Charter attached. Kickoff is at 9:30, please come having read it.
+
+            I know we're all at capacity. This is the kind of project people remember.
+  - who: linda
+    at: "08:45"
+    do:
+      - send_email:
+          to: [craig]
+          subject: "Ron's calendar"
+          body: "Craig, Ron is not available at 9:30. He has a standing call with his guy at the dealership. He does have 3:00 to 4:00, and he is gone by 4:15."
+  - who: tyler
+    at: "08:45"
+    do:
+      - reply_email:
+          reply_to: "Project IRON JAW"
+          from: craig
+          body: "Hi Craig, I have an extra stapler in my desk. It works. I can walk it over to Pat right now if that helps?"
+  - who: dale
+    at: "08:45"
+    do:
+      - reply_email:
+          reply_to: "Project IRON JAW"
+          from: craig
+          reply_all: true
+          body: "Has anyone tried taking the staples out and putting them back in."
+  - who: gary
+    at: "09:00"
+    do:
+      - create_spreadsheet:
+          filename: "Stapler Budget Tracker"
+          sheets:
+            - name: Summary
+              rows:
+                - [Line item, Qty, Unit cost, Total]
+                - [Stapler, 1, 19.99, "=B2*C2"]
+                - [Shipping, 1, 6.5, "=B3*C3"]
+                - [Staples (box of 5000), 1, 4.25, "=B4*C4"]
+                - [Contingency (15%), 1, "=SUM(D2:D4)*0.15", "=B5*C5"]
+                - [TOTAL, null, null, "=SUM(D2:D5)"]
+      - reply_email:
+          reply_to: "Project IRON JAW"
+          from: craig
+          reply_all: true
+          attachments: ["Stapler Budget Tracker.xlsx"]
+          body: "Tracker attached. Please do not sort column D. Also whoever has this open, please close it so I can save."
+  - who: phyllis
+    at: "09:15"
+    do:
+      - create_document:
+          filename: "Fastener Disposal Memo (DRAFT)"
+          title: "Memorandum: Disposal of Legacy Fastening Equipment"
+          content: |
+            # Summary
+            The existing stapler predates the asset register. It cannot be removed from a register it was never on. It must therefore be added, so that it can be removed.
+
+            # Recommendation
+            - Add the stapler to the register
+            - Wait a respectful interval
+            - Remove the stapler from the register
+      - reply_email:
+          reply_to: "Project IRON JAW"
+          from: craig
+          attachments: ["Fastener Disposal Memo (DRAFT).docx"]
+          body: "Craig, please see the attached before anyone throws anything away. I've kept it to the essentials."
+  - who: doug
+    at: "10:45"
+    do:
+      - create_spreadsheet:
+          filename: "Stapler Vendor Comparison"
+          sheets:
+            - name: Quotes
+              rows:
+                - [Vendor, Unit price, Shipping, Total, Lead time, How we got the quote]
+                - ["Big Dave's Office Supply", 18.75, 7.95, "=B2+C2", 3 days, Called Dave]
+                - ["Stapleton & Sons", 22.4, 0, "=B3+C3", 1 day, Called a son]
+                - [Regional Fastener Concern, 16.1, 12.5, "=B4+C4", 6 weeks, "Fax (pending, may be a menu)"]
+                - [Lowest total, null, null, "=MIN(D2:D4)", null, null]
+      - send_email:
+          to: [craig, gary]
+          subject: "Stapler quotes"
+          attachments: ["Stapler Vendor Comparison.xlsx"]
+          body: "Got three. Stapleton's the low bid once you count shipping. One of the sons says hi."
+  - who: gary
+    at: "10:45"
+    do:
+      - create_spreadsheet:
+          filename: "Stapler Budget Tracker"
+          sheets:
+            - name: Summary
+              rows:
+                - [Line item, Qty, Unit cost, Total]
+                - [Stapler, 1, 22.4, "=B2*C2"]
+                - [Staples (box of 5000), 1, 4.25, "=B3*C3"]
+                - [TOTAL, null, null, "=SUM(D2:D3)"]
+  - who: barb
+    at: "11:00"
+    do:
+      - create_document:
+          filename: "Ergonomic Stapling - Participant Guide"
+          title: "Ergonomic Stapling: You've Got This!!"
+          content: |
+            # Your wrist is a TEAM PLAYER
+            - Plant your feet
+            - Breathe OUT on the staple
+            - Never staple angry
+
+            # Knowledge check
+            Which end do the staples come out of? Discuss with a partner.
+      - schedule_meeting:
+          subject: "Ergonomic Stapling (MANDATORY)"
+          attendees: [craig, gary, doug, dale, linda, phyllis, tyler]
+          start: "14:00"
+          minutes: 30
+          agenda: "Safety moment. Wrist circles. Certification."
+  - who: craig
+    at: "11:00"
+    do:
+      - schedule_meeting:
+          subject: "IRON JAW: Pre-Read Alignment (prep for the 3:00)"
+          attendees: [gary, doug]
+          start: "13:15"
+          minutes: 30
+          agenda: "Align on the pre-read so that the pre-read is aligned."
+      - schedule_meeting:
+          subject: "IRON JAW: Steering Committee"
+          attendees: [ron, linda, gary, doug, phyllis, tyler]
+          start: "15:00"
+          minutes: 45
+          agenda: "Select a stapler."
+  - who: gary
+    at: "11:15"
+    do:
+      - create_spreadsheet:
+          filename: "Stapler Budget Tracker"
+          sheets:
+            - name: Summary
+              rows:
+                - [Line item, Qty, Unit cost, Total]
+                - [Stapler, 1, 22.4, "=B2*C2"]
+                - [Staples (box of 5000), 1, 4.25, "=B3*C3"]
+                - [Rounding, 1, 0.35, "=B4*C4"]
+                - [TOTAL, null, null, "=SUM(D2:D4)"]
+      - send_email:
+          to: [craig, doug, phyllis, tyler]
+          subject: "WHICH VERSION IS EVERYONE IN"
+          importance: high
+          body: "I am in v3_FINAL. If you are in v2 you are looking at numbers from before 11:15."
+  - who: linda
+    at: "11:30"
+    do:
+      - send_email:
+          to: [craig]
+          subject: "Ron at 3:00"
+          body: "You have him from 3:00. He'll want to be walking to his car by 4:00. One page, large type."
+  - who: tyler
+    at: "11:45"
+    do:
+      - reply_email:
+          reply_to: "Project IRON JAW"
+          from: craig
+          body: "Hi Craig, just floating this to the top of your inbox! I still have the extra stapler."
+  - who: gary
+    at: "14:45"
+    do:
+      - create_spreadsheet:
+          filename: "Stapler Budget Tracker"
+          sheets:
+            - name: Summary
+              rows:
+                - [Line item, Hours, Rate, Total]
+                - ["Kickoff (7 people, 1 hr)", 7, 68, "=B2*C2"]
+                - ["Pre-read alignment (3 people, 30 min)", 1.5, 68, "=B3*C3"]
+                - ["Ergonomic stapling (8 people, 30 min)", 4, 68, "=B4*C4"]
+                - ["Steering committee (7 people, 45 min)", 5.25, 68, "=B5*C5"]
+                - [Stapler, 1, 22.4, "=B6*C6"]
+                - [TOTAL, "=SUM(B2:B5)", null, "=SUM(D2:D6)"]
+  - who: craig
+    at: "15:45"
+    do:
+      - create_document:
+          filename: "Project IRON JAW - Final Recommendation"
+          title: "Project IRON JAW: Final Recommendation"
+          content: |
+            # Recommendation
+            **Use the extra stapler.** It exists, it works, and it is already in the building.
+
+            # Options considered
+            | Option | Cost | Outcome |
+            | Buy from Stapleton & Sons | $22.40 | Declined |
+            | Wait for the fax | Unknown | It was a menu |
+            | Use the extra stapler | $0.00 | Selected |
+
+            # Acknowledgements
+            This would not have been possible without Ron's question at 3:04.
+      - send_email:
+          to: [ron, pat]
+          cc: [linda, gary, doug, phyllis, tyler]
+          subject: "Project IRON JAW: Final Recommendation"
+          attachments: ["Project IRON JAW - Final Recommendation.docx"]
+          body: |
+            All,
+
+            We recommend using an extra stapler we already own. Cost: $0. Thank you to Ron for the breakthrough, and to everyone for the journey.
+  - who: gary
+    at: "16:00"
+    do:
+      - send_email:
+          to: [craig, ron]
+          subject: "Stapler: final number"
+          attachments: ["Stapler Budget Tracker_v4_FINAL_FINAL.xlsx"]
+          body: "We saved $22.40. It took 17.75 hours, which is $1,207 at the blended rate. Net of savings I'm calling it roughly break-even."
+  - who: ron
+    at: "16:00"
+    do:
+      - reply_email:
+          reply_to: "Stapler"
+          from: pat
+          body: "DONE. Great work by Craig."
+  - who: tyler
+    at: "16:00"
+    do:
+      - send_email:
+          to: [pat]
+          subject: "Stapler"
+          body: "Hi Pat! It's on your desk. I dropped it off at 8:50 this morning, sorry for the confusion."
+  - who: craig
+    at: "16:30"
+    do:
+      - create_document:
+          filename: "Project INKWELL - Charter"
+          title: "Project INKWELL: Charter"
+          content: |
+            # Background
+            The printer is low on toner.
+
+            # Objective
+            To be determined at the kickoff.
+      - send_email:
+          to: [ron, linda, gary, doug, dale, phyllis, tyler]
+          subject: "SAVE THE DATE: Project INKWELL Kickoff"
+          attachments: ["Project INKWELL - Charter.docx"]
+          body: "Team, what a day. No time to rest on our laurels: toner. Tomorrow, 9:30. Please come having read the charter."
+  - who: tyler
+    at: "16:45"
+    do:
+      - reply_email:
+          reply_to: "SAVE THE DATE: Project INKWELL Kickoff"
+          from: craig
+          body: "Hi Craig, there are four toner cartridges in the supply closet. I can go change it now?"

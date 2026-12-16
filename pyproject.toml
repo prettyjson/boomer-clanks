@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agents-for-boomers"
+version = "0.1.0"
+description = "An AI agent swarm that communicates exclusively through Outlook, Excel, Word and meetings."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+  "anthropic>=2.21,<3",
+  "msal>=1.31",
+  "openpyxl>=3.1",
+  "pydantic>=2.9",
+  "python-docx>=1.1",
+  "pyyaml>=6.0",
+  "requests>=2.32",
+  "tzdata",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+boomer = "boomer_agents.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/boomer_agents"]
+
+[tool.ruff]
+line-length = 110
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

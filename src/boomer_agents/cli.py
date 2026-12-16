@@ -1,0 +1,239 @@
+"""boomer: punch in, punch out."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import threading
+import webbrowser
+from datetime import datetime, time, timedelta
+from pathlib import Path
+
+from . import __version__
+from .brains import ClaudeBrain, ScriptedBrain
+from .config import COMPANIES, Company, load_company
+from .costs import Meter
+from .ledger import Ledger
+from .office.simulated import SimulatedOffice
+from .pace import SimulatedClock, WallClock
+from .workday import State, Workday
+
+OUTPUT = Path("office-output")
+
+
+def weekday(company: Company) -> datetime:
+    """Today, or the next day anybody would be at work."""
+    day = datetime.now(company.tz).date()
+    while day.weekday() > 4:
+        day += timedelta(days=1)
+    return datetime.combine(day, company.opens, company.tz)
+
+
+def narrator(company: Company):
+    names = {p.id: p.name.split()[0] for p in company.everyone}
+
+    def people(ids: list[str]) -> str:
+        shown = [names.get(i, i) for i in ids]
+        return ", ".join(shown[:3]) + (f" and {len(shown) - 3} more" if len(shown) > 3 else "")
+
+    def say(entry: dict) -> None:
+        who = names.get(entry["who"], entry["who"])
+        line = {
+            "email": lambda: f"✉  {who} → {people(entry['to'] + entry['cc'])}: {entry['subject']}",
+            "invite": lambda: f"📅 {who} scheduled \"{entry['subject']}\" ({len(entry['attendees']) + 1} people)",
+            "meeting": lambda: f"☕ MEETING: {entry['subject']} ({len(entry['attendees'])} people, {entry['minutes']} min)",
+            "file": lambda: f"💾 {who} saved {entry['name']}",
+            "edit": lambda: f"💾 {who} edited {entry['name']}",
+            "decline": lambda: f"📅 {who} declined a meeting: {entry['reason']}",
+            "held": lambda: f"✋ {who}'s mail from outside the directory was held for a person",
+            "problem": lambda: f"⚠  {who}: {entry['error']}",
+            "gave_up": lambda: f"⚠  {who} gave up on: {', '.join(entry['subjects'])}",
+            "refused": lambda: f"⚠  {who} would rather not",
+            "freeze": lambda: f"🧊 SPENDING FREEZE, effective immediately: {entry['reason']}",
+        }.get(entry["kind"])
+        if line:
+            print(f"{datetime.fromisoformat(entry['at']):%H:%M}  {line()}")
+
+    return say
+
+
+def print_scoreboard(ledger: Ledger, meter: Meter | None = None) -> None:
+    s = ledger.scoreboard()
+    print(f"""
+  END OF DAY REPORT
+  Emails sent ................ {s['emails']}
+  ...to more than one person . {s['emails_to_multiple_people']}
+  Meetings held .............. {s['meetings']}
+  Person-hours in meetings ... {s['meeting_hours']}
+  Spreadsheets ............... {s['spreadsheets']}
+  Word documents ............. {s['word_documents']}
+  Files named FINAL .......... {s['files_named_final']}""")
+    if meter:
+        print(f"  Claude calls ............... {meter.calls}\n  Cost ....................... ${meter.spent:.2f}")
+
+
+def finish(args, company: Company, office: SimulatedOffice, ledger: Ledger, meter: Meter | None,
+           note: str) -> None:
+    from .viewer import build_viewer
+
+    folder = Path(args.output)
+    office.save(folder)
+    page = folder / "office.html"
+    page.write_text(build_viewer(company, office.files, ledger, meter, note))
+    print_scoreboard(ledger, meter)
+    print(f"\n  Real files: {folder / 'S-Drive'}\n  Watch it back: {page}")
+    if args.open:
+        webbrowser.open(page.resolve().as_uri())
+
+
+def cmd_demo(args) -> None:
+    company = load_company("consolidated")
+    clock = SimulatedClock(weekday(company))
+    brain = ScriptedBrain(COMPANIES / "consolidated.script")
+    ledger = Ledger(echo=narrator(company))
+    office = SimulatedOffice(clock.now)
+    day = Workday(company, office, brain, ledger, clock, workers=1)
+    pending = list(brain.mail_from_humans)
+
+    def deliver(_=None) -> None:
+        while pending and time.fromisoformat(pending[0]["at"]) <= clock.now().time():
+            human_mail(company, office, ledger, clock, **{k: v for k, v in pending.pop(0).items() if k != "at"})
+
+    print(f"{company.name}. \"{company.motto}\"\nScripted demo: no AI is running and nothing leaves this computer.\n")
+    deliver()
+    day.run_simulated_day(on_tick=deliver)
+    finish(args, company, office, ledger, None, "Scripted demo. No AI was running.")
+
+
+def human_mail(company, office, ledger, clock, *, to: list[str], subject: str, body: str, **sender) -> None:
+    person = company.find(sender["from"])
+    people = [company.find(name) for name in to]
+    if person is None or None in people:
+        raise SystemExit(f"nobody called {', '.join(to)} works here")
+    office.send(person.email, [p.email for p in people], [], subject, body)
+    ledger.record(clock.now(), "email", person.id, to=[p.id for p in people], cc=[], subject=subject,
+                  body=body, attachments=[], importance="normal")
+
+
+def cmd_run(args) -> None:
+    company = load_company(args.company)
+    if args.budget:
+        company.limits.daily_budget_usd = args.budget
+    args.workers = args.workers or max(32, len(company.agents) // 4)
+    if args.office == "m365":
+        return run_m365(args, company)
+    if not args.task:
+        raise SystemExit('give them something to do: boomer run "Compare these three options and recommend one"')
+    clock = SimulatedClock(weekday(company))
+    office = SimulatedOffice(clock.now)
+    ledger = Ledger(echo=narrator(company))
+    meter = Meter(company)
+    day = Workday(company, office, ClaudeBrain(company, meter), ledger, clock, meter, args.workers)
+    boss = company.find(args.to) if args.to else next(a for a in company.agents if not a.reports_to)
+    if boss is None:
+        raise SystemExit(f"nobody called {args.to} works here")
+    human_mail(company, office, ledger, clock, **{"from": company.owner.id}, to=[boss.id],
+               subject=args.task.splitlines()[0][:80], body=args.task)
+    print(f"{company.name}, simulated office. Budget ${company.limits.daily_budget_usd:.2f}.\n")
+    try:
+        day.run_simulated_day()
+    finally:
+        if meter.calls:
+            finish(args, company, office, ledger, meter, "Simulated office, agents by Claude.")
+
+
+def run_m365(args, company: Company) -> None:
+    from .office.graph import DryRunOffice, GraphOffice
+
+    clock = WallClock(company.tz)
+    folder = Path(".boomer")
+    office = GraphOffice.from_environment(company.tz, read_only=not args.live)
+    if not args.live:
+        office = DryRunOffice(office, clock.now, {a.email for a in company.agents})
+        print("DRY RUN: reading the real tenant, writing nothing to it. Add --live when you are ready.")
+    state = State(folder / ("state.json" if args.live else "dry-run-state.json"))
+    ledger = Ledger(folder / "ledger.jsonl", echo=narrator(company))
+    meter = Meter(company)
+    day = Workday(company, office, ClaudeBrain(company, meter), ledger, clock, meter, args.workers, state)
+    print(f"{company.name} is open {company.opens:%H:%M} to {company.closes:%H:%M}. "
+          f"Budget ${company.limits.daily_budget_usd:.2f} a day. Ctrl-C sends everyone home.")
+    leaving = threading.Event()
+    try:
+        day.run_forever(sleep=leaving.wait)
+    except KeyboardInterrupt:
+        state.save()
+        print_scoreboard(ledger, meter)
+
+
+def cmd_org(args) -> None:
+    company = load_company(args.company)
+    print(f"{company.name}\n")
+
+    def show(agent, depth: int) -> None:
+        print(f"{'    ' * depth}{agent.name}, {agent.title}  [{agent.model or company.model}, {agent.effort or company.effort}]")
+        for report in company.reports(agent):
+            show(report, depth + 1)
+
+    for agent in company.agents:
+        if not agent.reports_to:
+            show(agent, 0)
+
+
+def cmd_doctor(args) -> None:
+    from .doctor import examine
+
+    raise SystemExit(0 if examine(load_company(args.company), args.canary) else 1)
+
+
+def cmd_bench(args) -> None:
+    from . import bench
+
+    if args.watch:
+        page = bench.watch(args.watch, Path(args.output))
+        print(f"Watch {args.watch} agents: {page}")
+    else:
+        bench.main([int(n) for n in args.agents.split(",")], Path(args.output))
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="boomer", description="An agent swarm that communicates through Outlook.")
+    parser.add_argument("--version", action="version", version=__version__)
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    demo = commands.add_parser("demo", help="watch a scripted day (no API key, no tenant)")
+    demo.set_defaults(run=cmd_demo)
+    run = commands.add_parser("run", help="run the agents with Claude")
+    run.add_argument("task", nargs="?", help="what you would email the boss (simulated office only)")
+    run.add_argument("--office", choices=["simulated", "m365"], default="simulated")
+    run.add_argument("--live", action="store_true", help="m365 only: actually send, schedule and save")
+    run.add_argument("--to", help="who gets the task (default: whoever is at the top)")
+    run.add_argument("--budget", type=float, help="override the daily budget in USD")
+    run.add_argument("--workers", type=int, help="how many agents can be busy at once (default: a quarter, at least 32)")
+    run.set_defaults(run=cmd_run)
+    org = commands.add_parser("org", help="print the org chart")
+    org.set_defaults(run=cmd_org)
+    doctor = commands.add_parser("doctor", help="check a Microsoft 365 setup before going live")
+    doctor.add_argument("--canary", required=True, help="a mailbox the app must NOT be able to open")
+    doctor.set_defaults(run=cmd_doctor)
+    for command in (run, org, doctor):
+        command.add_argument("--company", default=os.environ.get("BOOMER_COMPANY", "consolidated"),
+                             help="a shipped company or a path to your own YAML")
+    bench = commands.add_parser("bench", help="scale test with modelled costs (no API key)")
+    bench.add_argument("--agents", default="10,50,100,300,1000")
+    bench.add_argument("--watch", type=int, metavar="N", help="instead, run N agents once and save the replay")
+    bench.add_argument("--output", default="bench-results")
+    bench.set_defaults(run=cmd_bench)
+    for command in (demo, run):
+        command.add_argument("--output", default=str(OUTPUT))
+        command.add_argument("--open", action="store_true", help="open the replay in a browser")
+
+    args = parser.parse_args(argv)
+    try:
+        args.run(args)
+    except (FileNotFoundError, ValueError) as error:
+        sys.exit(f"boomer: {error}")
+
+
+if __name__ == "__main__":
+    main()
