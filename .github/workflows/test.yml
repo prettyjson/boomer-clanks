@@ -17,7 +17,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[dev]"
-      - run: ruff check src tests
+      - run: ruff check src tests tools
       - run: pytest -q
       - run: boomer demo
+      - run: boomer demo stapler
       - run: boomer bench --agents 10,100

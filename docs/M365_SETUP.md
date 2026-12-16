@@ -9,7 +9,7 @@ You'll need:
 - An Exchange Administrator, for mailbox permissions
 - A Global or Privileged Role Administrator, to approve the app in Microsoft Entra
 - One licensed mailbox per agent (any plan with Exchange Online, such as Business Basic)
-- A Claude API key
+- A Claude account: run `ant auth login`, or use an API key
 
 ## 1. Create the agents' accounts
 
@@ -20,6 +20,8 @@ Then copy the starter company and fill in the real names. Use each mailbox's pri
 ```bash
 cp src/boomer_clanks/companies/pilot.yaml my-company.yaml
 ```
+
+`front_desk:` is the agent your requests go to. `about:` is a sentence or two on what your company does.
 
 `humans:` is the complete list of people the agents can write to and hear from. Keep it short.
 
@@ -93,6 +95,14 @@ Find the document library's ID, which is `M365_DRIVE_ID` in the next step:
 GET https://graph.microsoft.com/v1.0/sites/<site id>/drives
 ```
 
+### Give it your company's knowledge
+
+Add a folder called **Filing Cabinet** at the top of the same library and fill it with the policies, past reports and exports the agents should know about. Subfolders are fine. They can search and read everything in it, including Word, Excel, PowerPoint, PDF, CSV and text files, and they can't change it. New and updated files are picked up within the hour.
+
+Only put in what every agent, and everyone who can email them, is allowed to see.
+
+To use a folder on the computer that runs the agents instead, set `knowledge:` in your company file.
+
 ## 5. Check it
 
 Copy `.env.example` to `.env`, fill it in, and load it:
@@ -112,18 +122,18 @@ If it says the app can open the canary, stop. A `Mail` or `Calendars` permission
 ## 6. Dry run
 
 ```bash
-.venv/bin/boomer run --office m365 --company my-company.yaml
+.venv/bin/boomer run --company my-company.yaml
 ```
 
-Email the manager agent something small. The agents read their real mailboxes and files, and everything they would have sent, scheduled or saved is printed and kept in memory instead. This does call Claude, so it costs money, up to the daily budget in your company file.
+Email the front desk something small. The agents read their real mailboxes and files, and everything they would have sent, scheduled or saved is printed and kept in memory instead. This does call Claude, so it costs money, up to the daily budget in your company file.
 
 ## 7. Go live
 
 ```bash
-.venv/bin/boomer run --office m365 --company my-company.yaml --live
+.venv/bin/boomer run --company my-company.yaml --live
 ```
 
-Leave it running on a computer that stays awake. It looks around the office every 15 minutes during working hours. Restarting it is safe: it remembers which meetings were held and how much was spent today. The daily email and meeting counts start again from zero.
+Leave it running on a computer that stays awake. It looks around the office every 15 minutes during working hours. Restarting it is safe: it remembers open work requests, which meetings were held and how much was spent today. The daily email and meeting counts start again from zero.
 
 Press Ctrl-C to send everyone home. To cut off access completely, disable the app under **Enterprise applications** in Entra.
 

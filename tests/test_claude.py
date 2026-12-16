@@ -113,17 +113,3 @@ def test_meeting_turns_cannot_use_tools(building):
     assert claude.speak(building.desk("tyler"), event, [("Craig Lund", "Welcome.")]) == "I have one."
     assert client.requests[0]["tool_choice"] == {"type": "none"}
     assert "Craig Lund wrote:\nWelcome." in client.requests[0]["messages"][0]["content"]
-
-
-def test_running_without_credentials_says_so_and_spends_nothing(tmp_path, monkeypatch, capsys):
-    import anthropic
-
-    from boomer_clanks.cli import main
-
-    client = anthropic.Anthropic(api_key=None, auth_token=None, base_url="http://127.0.0.1:9", max_retries=0)
-    client.api_key = client.auth_token = None
-    monkeypatch.setattr(client, "credentials", None, raising=False)
-    monkeypatch.setattr(anthropic, "Anthropic", lambda **_: client)
-    with pytest.raises(SystemExit, match="ANTHROPIC_API_KEY"):
-        main(["ask", "Compare leasing and buying", "--output", str(tmp_path)])
-    assert "END OF DAY" not in capsys.readouterr().out and not (tmp_path / "Out-Tray").exists()

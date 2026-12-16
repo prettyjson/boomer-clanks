@@ -3,6 +3,11 @@
 name: Your Company
 timezone: America/New_York
 tone: professional
+about: >
+  One or two sentences on what the company does, so the agents know whose work they are doing.
+front_desk: manager                  # Who your requests go to.
+# knowledge: ./company-files         # A folder of policies, past reports and exports, relative to this file.
+#                                      In Microsoft 365, leave it out and use a "Filing Cabinet" folder in the library.
 model: claude-opus-5-5
 effort: medium
 

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boomer Clanks: the day, replayed</title>
+<style>
+:root { --face:#d6d2c8; --light:#fff; --shade:#8b877c; --dark:#45433d; --ink:#111; --navy:#12306b; --sky:#8fb4dd; --paper:#fff; --teal:#2f7f7b; --row:#e9eef7; }
+* { box-sizing:border-box; }
+html,body { height:100%; margin:0; }
+body { background:var(--teal); color:var(--ink); font:13px/1.45 Tahoma,Verdana,"DejaVu Sans",sans-serif; display:flex; flex-direction:column; overflow:hidden; }
+button { font:inherit; color:inherit; }
+.out { background:var(--face); border:1px solid; border-color:var(--light) var(--dark) var(--dark) var(--light); box-shadow:inset -1px -1px 0 var(--shade); }
+.in { background:var(--paper); border:1px solid; border-color:var(--shade) var(--light) var(--light) var(--shade); box-shadow:inset 1px 1px 0 var(--dark); }
+.btn { background:var(--face); border:1px solid; border-color:var(--light) var(--dark) var(--dark) var(--light); box-shadow:inset -1px -1px 0 var(--shade); padding:4px 12px; cursor:pointer; white-space:nowrap; }
+.btn:active,.btn[aria-pressed=true],.btn[aria-selected=true] { border-color:var(--dark) var(--light) var(--light) var(--dark); box-shadow:inset 1px 1px 0 var(--shade); background:#e8e5de; font-weight:700; }
+:focus-visible { outline:1px dotted var(--ink); outline-offset:-4px; }
+#window { flex:1; min-height:0; margin:10px 10px 6px; display:flex; flex-direction:column; padding:3px; }
+#titlebar { background:linear-gradient(90deg,var(--navy),var(--sky)); color:#fff; font-weight:700; padding:5px 8px; display:flex; gap:12px; justify-content:space-between; }
+#titlebar span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#titlebar .note { font-weight:400; }
+main { flex:1; min-height:0; display:flex; }
+.tab { flex:1; min-width:0; display:none; padding:6px; gap:6px; }
+.tab.on { display:flex; }
+#taskbar { display:flex; gap:4px; padding:4px 6px; align-items:center; overflow-x:auto; }
+#taskbar .clock { margin-left:auto; padding:4px 12px; font-variant-numeric:tabular-nums; }
+
+#floor { flex-direction:column; }
+#stage { flex:1; min-height:0; display:flex; gap:6px; }
+#stage > .in { position:relative; flex:1; min-width:0; background:#b9c9c4; overflow:hidden; }
+canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#side { width:290px; display:flex; flex-direction:column; gap:6px; }
+#now { flex:1; min-height:0; overflow:auto; padding:12px; }
+#now .who { font-weight:700; }
+#now .meta { color:#55534c; }
+#now h2 { font-size:15px; line-height:1.3; margin:8px 0; text-wrap:balance; }
+#now p { margin:0 0 8px; white-space:pre-wrap; }
+#score { padding:8px 12px; }
+#score table { width:100%; border-collapse:collapse; }
+#score td { padding:2px 0; }
+#score td:last-child { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+#controls { display:flex; gap:8px; align-items:center; padding:5px 8px; }
+#controls input { flex:1; min-width:60px; accent-color:var(--navy); }
+#time { font-variant-numeric:tabular-nums; font-weight:700; min-width:5.2em; text-align:right; }
+
+.list { overflow:auto; }
+.list button { display:block; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid #e4e1d8; padding:6px 9px; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.list button:hover { background:var(--row); }
+.list button[aria-selected=true] { background:var(--navy); color:#fff; }
+.list button[aria-selected=true] small { color:#dbe6f6; }
+.list small { color:#55534c; display:block; overflow:hidden; text-overflow:ellipsis; }
+.list .flag { color:#b3261e; font-weight:700; }
+.list button[aria-selected=true] .flag { color:#ffd0cb; }
+#folders { width:190px; } #messages { width:330px; } #reading { flex:1; min-width:0; overflow:auto; }
+#reading header { background:var(--face); padding:10px 14px; border-bottom:1px solid var(--shade); }
+#reading h2 { margin:0 0 6px; font-size:16px; }
+#reading .body { padding:14px; white-space:pre-wrap; max-width:72ch; }
+.empty { padding:16px; color:#55534c; }
+.attach { margin-top:6px; display:flex; gap:6px; flex-wrap:wrap; }
+
+#jobs { width:250px; } #slip { flex:1; min-width:0; overflow:auto; background:#8f9aa0; padding:18px; }
+.envelope { background:#e3bf7f; border:1px solid #a5803f; box-shadow:3px 3px 0 rgba(0,0,0,.35); padding:18px 22px 24px; max-width:1000px; margin:0 auto; }
+.envelope h2 { margin:0; font-size:22px; letter-spacing:.04em; } .envelope > p { margin:2px 0 14px; }
+.envelope table { width:100%; border-collapse:collapse; } .envelope th { text-align:left; font-weight:700; border-bottom:2px solid #5d4720; padding:4px 8px; }
+.envelope td { border-bottom:1px solid #a5803f; padding:8px; vertical-align:top; } .envelope td:nth-child(-n+4) { white-space:nowrap; }
+.envelope .stamp { display:inline-block; border:2px solid; padding:0 7px; margin-right:8px; font-weight:700; text-transform:uppercase; transform:rotate(-3deg); color:#5d4720; }
+.envelope .returned,.envelope .stalled { color:#a3211a; } .envelope .approved,.envelope .delivered { color:#175c31; }
+.envelope .hand { margin:6px 0 0; font-style:italic; max-width:62ch; } .envelope details { margin-top:6px; color:#4a3a1b; } .envelope ul { margin:4px 0 0; padding-left:18px; } .envelope summary { cursor:pointer; }
+
+#cal .in { flex:1; overflow:auto; }
+#grid { position:relative; display:grid; min-width:100%; }
+#grid .head { position:sticky; top:0; z-index:2; background:var(--face); border-bottom:1px solid var(--shade); border-right:1px solid #c5c1b6; padding:6px; font-weight:700; text-align:center; }
+#grid .col { position:relative; border-right:1px solid #dcd8cd; background:repeating-linear-gradient(#fffbe6 0 59px,#e2dcc2 59px 60px); }
+#grid .hours div { height:60px; padding:2px 6px; text-align:right; color:#55534c; background:var(--face); border-bottom:1px solid #c5c1b6; }
+#grid .slot { position:absolute; left:2px; right:2px; overflow:hidden; padding:1px 5px; font-size:11px; line-height:12.5px; border:1px solid var(--shade); background:#fff; }
+#grid .slot.meeting { background:#cfdef5; border-color:var(--navy); }
+
+#files { width:330px; } #file { flex:1; min-width:0; overflow:auto; background:#9a978e; }
+#file .sheet { background:#fff; min-width:100%; min-height:100%; }
+#file table.xl { border-collapse:collapse; background:#fff; }
+.xl th { background:var(--face); font-weight:400; border:1px solid #aaa69b; padding:2px 8px; min-width:34px; }
+.xl td { border:1px solid #d3d3d3; padding:3px 8px; white-space:nowrap; }
+.xl td.n { text-align:right; font-variant-numeric:tabular-nums; } .xl tr.h td { background:#ff0; font-weight:700; }
+#file .name { padding:6px 10px; border-bottom:1px solid var(--shade); background:var(--face); }
+#file .page { background:#fff; width:min(680px,calc(100% - 32px)); margin:20px auto; padding:56px 60px; box-shadow:2px 2px 0 var(--dark); font-size:15px; }
+.page h1 { font-size:26px; line-height:1.2; margin:0 0 18px; border-bottom:1px solid var(--navy); padding-bottom:8px; text-wrap:balance; }
+.page h2 { font-size:18px; margin:20px 0 6px; color:var(--navy); } .page h3 { font-size:15px; margin:14px 0 4px; }
+.page p { margin:0 0 10px; } .page li { margin:0 0 4px; }
+.page table { border-collapse:collapse; margin:8px 0 14px; width:100%; } .page td { border:1px solid #333; padding:5px 8px; vertical-align:top; } .page tr:first-child td { font-weight:700; }
+
+@media (max-width:820px) {
+  body { overflow:auto; height:auto; min-height:100%; } #window { margin:4px; min-height:calc(100dvh - 60px); }
+  #stage,#mail,#drive,#requests { flex-direction:column; } #stage > .in { min-height:340px; flex:none; } #side,#folders,#messages,#files,#jobs { width:auto; }
+  #folders,#messages,#files,#jobs { max-height:190px; } #reading,#file,#slip { min-height:320px; } #file .page { padding:28px 22px; }
+  #titlebar .note { display:none; }
+}
+</style>
+</head>
+<body>
+<div id="window" class="out">
+  <div id="titlebar"><span id="title"></span><span class="note" id="note"></span></div>
+  <main>
+    <section class="tab" id="floor" aria-label="The floor">
+      <div id="stage">
+        <div class="in"><canvas id="canvas" role="img" aria-label="An office floor plan with agents at their desks and envelopes flying between them"></canvas></div>
+        <div id="side">
+          <div id="now" class="in"></div>
+          <div id="score" class="out"><table><tbody></tbody></table></div>
+        </div>
+      </div>
+      <div id="controls" class="out">
+        <button class="btn" id="play">Play</button>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time of day">
+        <span id="time"></span>
+        <button class="btn" id="speed" aria-label="Playback speed">1x</button>
+      </div>
+    </section>
+    <section class="tab" id="requests" aria-label="Requests">
+      <div class="in list" id="jobs"></div><div class="in" id="slip"></div>
+    </section>
+    <section class="tab" id="mail" aria-label="Mail">
+      <div class="in list" id="folders"></div><div class="in list" id="messages"></div><div class="in" id="reading"></div>
+    </section>
+    <section class="tab" id="cal" aria-label="Calendar"><div class="in"><div id="grid"></div></div></section>
+    <section class="tab" id="drive" aria-label="S: drive"><div class="in list" id="files"></div><div class="in" id="file"></div></section>
+  </main>
+</div>
+<nav id="taskbar" class="out" role="tablist">
+  <button class="btn" role="tab" data-tab="floor">The floor</button>
+  <button class="btn" role="tab" data-tab="requests">Requests</button>
+  <button class="btn" role="tab" data-tab="mail">Mail</button>
+  <button class="btn" role="tab" data-tab="cal">Calendar</button>
+  <button class="btn" role="tab" data-tab="drive">S: drive</button>
+  <select class="btn" id="day" aria-label="Day" hidden></select>
+  <span class="in clock" id="clock"></span>
+</nav>
+<script id="data" type="application/json">{"company": "Consolidated Amalgamated Holdings", "motto": "Excellence, pending approval.", "note": "Scripted demo. No AI was running.", "opens": 480, "closes": 1020, "people": [{"id": "pat", "name": "Pat Whitfield", "title": "The Human", "email": "pat@consolidated.example", "human": true, "boss": null}, {"id": "ron", "name": "Ron Kowalczyk", "title": "EVP, Operations", "email": "ron@consolidated.example", "human": false, "boss": null}, {"id": "linda", "name": "Linda Marsh", "title": "Executive Assistant", "email": "linda@consolidated.example", "human": false, "boss": "ron"}, {"id": "craig", "name": "Craig Lund", "title": "Director, Project Management Office", "email": "craig@consolidated.example", "human": false, "boss": "ron"}, {"id": "gary", "name": "Gary Pruitt", "title": "Senior Manager, Spreadsheets", "email": "gary@consolidated.example", "human": false, "boss": "ron"}, {"id": "tom", "name": "Tom Becker", "title": "Analyst", "email": "tom@consolidated.example", "human": false, "boss": "gary"}, {"id": "doug", "name": "Doug Henning", "title": "Procurement Manager", "email": "doug@consolidated.example", "human": false, "boss": "craig"}, {"id": "barb", "name": "Barb Tillman", "title": "Human Resources and Refrigerator Policy", "email": "barb@consolidated.example", "human": false, "boss": "ron"}, {"id": "dale", "name": "Dale Stokes", "title": "The IT Department", "email": "dale@consolidated.example", "human": false, "boss": "ron"}, {"id": "phyllis", "name": "Phyllis Grant", "title": "Legal and Records Retention", "email": "phyllis@consolidated.example", "human": false, "boss": "ron"}, {"id": "tyler", "name": "Tyler Voss", "title": "Intern", "email": "tyler@consolidated.example", "human": false, "boss": "craig"}], "events": [{"at": "2026-12-15T08:00:00-05:00", "kind": "email", "who": "pat", "to": ["ron"], "cc": [], "subject": "Stapler", "body": "Hi Ron,\n\nThe stapler on my desk is jammed. Could someone order a replacement? They're about $20.\n\nThanks,\nPat\n", "attachments": [], "importance": "normal"}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "ron", "subject": "Call with my guy at the dealership", "start": "2026-12-15T09:30:00-05:00", "minutes": 60}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "ron", "subject": "Lunch (client development)", "start": "2026-12-15T12:00:00-05:00", "minutes": 90}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "ron", "subject": "Beat traffic", "start": "2026-12-15T16:15:00-05:00", "minutes": 45}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "linda", "subject": "Lunch at desk", "start": "2026-12-15T12:00:00-05:00", "minutes": 30}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "craig", "subject": "Lunch", "start": "2026-12-15T12:00:00-05:00", "minutes": 60}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "craig", "subject": "Prep time for prep meeting", "start": "2026-12-15T14:30:00-05:00", "minutes": 30}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "gary", "subject": "Print emails", "start": "2026-12-15T08:00:00-05:00", "minutes": 15}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "gary", "subject": "Lunch", "start": "2026-12-15T12:00:00-05:00", "minutes": 60}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "tom", "subject": "Lunch (leftovers)", "start": "2026-12-15T12:15:00-05:00", "minutes": 30}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "doug", "subject": "Lunch w/ paper vendor (WORK)", "start": "2026-12-15T11:30:00-05:00", "minutes": 90}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "barb", "subject": "Lunch + lap around the parking lot", "start": "2026-12-15T12:00:00-05:00", "minutes": 60}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "dale", "subject": "Server room (no cell service in there)", "start": "2026-12-15T12:30:00-05:00", "minutes": 75}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "phyllis", "subject": "Lunch (egg salad)", "start": "2026-12-15T11:45:00-05:00", "minutes": 60}, {"at": "2026-12-15T08:00:00-05:00", "kind": "block", "who": "tyler", "subject": "Lunch (if possible)", "start": "2026-12-15T12:45:00-05:00", "minutes": 15}, {"at": "2026-12-15T08:15:00-05:00", "kind": "request", "who": "pat", "item": "WR-001", "title": "Stapler", "to": "ron"}, {"at": "2026-12-15T08:15:00-05:00", "kind": "email", "who": "ron", "to": ["craig"], "cc": ["linda"], "subject": "STAPLER", "body": "Craig. Pat needs a stapler. What is our stapler strategy? Run with it.", "attachments": [], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T08:15:00-05:00", "kind": "shift", "who": "ron", "read": 1, "seconds": 40.0}, {"at": "2026-12-15T08:15:00-05:00", "kind": "email", "who": "barb", "to": ["ron", "linda", "craig", "gary", "doug", "dale", "phyllis", "tyler"], "cc": [], "subject": "FRIENDLY REMINDER: Refrigerator Clean-Out is FRIDAY!!", "body": "Good morning team!!\n\nAnything without a name AND a date will be released back into the wild on Friday at 3:00.\n\nWhoever owns the soup: we need to talk about the soup.", "attachments": [], "importance": "high", "paused": 20.0}, {"at": "2026-12-15T08:15:00-05:00", "kind": "shift", "who": "barb", "read": 0, "seconds": 40.0}, {"at": "2026-12-15T08:30:00-05:00", "kind": "shift", "who": "ron", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T08:30:00-05:00", "kind": "shift", "who": "linda", "read": 2, "seconds": 20.0}, {"at": "2026-12-15T08:30:00-05:00", "kind": "file", "who": "craig", "name": "Project IRON JAW - Charter.docx", "paused": 20.0}, {"at": "2026-12-15T08:30:00-05:00", "kind": "invite", "who": "craig", "subject": "Project IRON JAW: Kickoff", "start": "2026-12-15T09:30:00-05:00", "minutes": 60, "attendees": ["linda", "gary", "doug", "dale", "phyllis", "tyler"], "agenda": "1. Introductions (we all know each other). 2. What is a stapler to us. 3. Next meeting.", "paused": 20.0}, {"at": "2026-12-15T08:30:00-05:00", "kind": "email", "who": "craig", "to": ["gary", "doug", "dale", "phyllis", "tyler"], "cc": ["linda"], "subject": "Project IRON JAW", "body": "Team,\n\nRon has asked us to own the stapler workstream. Charter attached. Kickoff is at 9:30, please come having read it.\n\nI know we're all at capacity. This is the kind of project people remember.", "attachments": ["Project IRON JAW - Charter.docx"], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T08:30:00-05:00", "kind": "shift", "who": "craig", "read": 2, "seconds": 80.0}, {"at": "2026-12-15T08:30:00-05:00", "kind": "shift", "who": "gary", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T08:30:00-05:00", "kind": "shift", "who": "doug", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T08:30:00-05:00", "kind": "shift", "who": "dale", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T08:30:00-05:00", "kind": "shift", "who": "phyllis", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T08:30:00-05:00", "kind": "shift", "who": "tyler", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T08:45:00-05:00", "kind": "email", "who": "linda", "to": ["craig"], "cc": [], "subject": "Ron's calendar", "body": "Craig, Ron is not available at 9:30. He has a standing call with his guy at the dealership. He does have 3:00 to 4:00, and he is gone by 4:15.", "attachments": [], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T08:45:00-05:00", "kind": "shift", "who": "linda", "read": 1, "seconds": 40.0}, {"at": "2026-12-15T08:45:00-05:00", "kind": "shift", "who": "gary", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T08:45:00-05:00", "kind": "shift", "who": "doug", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T08:45:00-05:00", "kind": "email", "who": "dale", "to": ["craig"], "cc": ["gary", "doug", "phyllis", "tyler", "linda"], "subject": "RE: Project IRON JAW", "body": "Has anyone tried taking the staples out and putting them back in.", "attachments": [], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T08:45:00-05:00", "kind": "shift", "who": "dale", "read": 1, "seconds": 40.0}, {"at": "2026-12-15T08:45:00-05:00", "kind": "shift", "who": "phyllis", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T08:45:00-05:00", "kind": "email", "who": "tyler", "to": ["craig"], "cc": [], "subject": "RE: Project IRON JAW", "body": "Hi Craig, I have an extra stapler in my desk. It works. I can walk it over to Pat right now if that helps?", "attachments": [], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T08:45:00-05:00", "kind": "shift", "who": "tyler", "read": 1, "seconds": 40.0}, {"at": "2026-12-15T09:00:00-05:00", "kind": "shift", "who": "linda", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T09:00:00-05:00", "kind": "shift", "who": "craig", "read": 3, "seconds": 20.0}, {"at": "2026-12-15T09:00:00-05:00", "kind": "file", "who": "gary", "name": "Stapler Budget Tracker.xlsx", "paused": 20.0}, {"at": "2026-12-15T09:00:00-05:00", "kind": "email", "who": "gary", "to": ["craig"], "cc": ["doug", "dale", "phyllis", "tyler", "linda"], "subject": "RE: Project IRON JAW", "body": "Tracker attached. Please do not sort column D. Also whoever has this open, please close it so I can save.", "attachments": ["Stapler Budget Tracker.xlsx"], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T09:00:00-05:00", "kind": "shift", "who": "gary", "read": 1, "seconds": 60.0}, {"at": "2026-12-15T09:00:00-05:00", "kind": "shift", "who": "doug", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T09:00:00-05:00", "kind": "shift", "who": "phyllis", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T09:00:00-05:00", "kind": "shift", "who": "tyler", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T09:15:00-05:00", "kind": "shift", "who": "linda", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T09:15:00-05:00", "kind": "shift", "who": "craig", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T09:15:00-05:00", "kind": "shift", "who": "doug", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T09:15:00-05:00", "kind": "shift", "who": "dale", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T09:15:00-05:00", "kind": "file", "who": "phyllis", "name": "Fastener Disposal Memo (DRAFT).docx", "paused": 20.0}, {"at": "2026-12-15T09:15:00-05:00", "kind": "email", "who": "phyllis", "to": ["craig"], "cc": [], "subject": "RE: Project IRON JAW", "body": "Craig, please see the attached before anyone throws anything away. I've kept it to the essentials.", "attachments": ["Fastener Disposal Memo (DRAFT).docx"], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T09:15:00-05:00", "kind": "shift", "who": "phyllis", "read": 1, "seconds": 60.0}, {"at": "2026-12-15T09:15:00-05:00", "kind": "shift", "who": "tyler", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T09:30:00-05:00", "kind": "meeting", "who": "craig", "subject": "Project IRON JAW: Kickoff", "attendees": ["linda", "craig", "gary", "doug", "dale", "phyllis", "tyler"], "minutes": 60, "thread": [{"who": "Craig Lund", "text": "Thanks for making the time, everyone. Before we talk staplers, I want to align on what success looks like. Let's go around the room."}, {"who": "Linda Marsh", "text": "Ron can't join. He's on with his guy at the dealership until 10:30. He asked me to say he supports whatever this is."}, {"who": "Gary Pruitt", "text": "I have us at $19.99 against a budget of zero. There was no stapler line in the plan. I've added a tab."}, {"who": "Doug Henning", "text": "Happy to run three quotes. One of my guys only takes faxes, so call it end of morning."}, {"who": "Dale Stokes", "text": "Has anyone looked at the old stapler? Nine times out of ten you take the staples out, count to ten, and put them back in."}, {"who": "Phyllis Grant", "text": "If we dispose of the old one, it has to go on the asset register first. It's older than the asset register, so that will need a memo."}, {"who": "Tyler Voss", "text": "I have an extra stapler. It's in my desk. It works. I could walk it over right now."}], "paused": 140.0}, {"at": "2026-12-15T10:30:00-05:00", "kind": "file", "who": "craig", "name": "Minutes - Project IRON JAW Kickoff.docx", "paused": 20.0}, {"at": "2026-12-15T10:30:00-05:00", "kind": "email", "who": "craig", "to": ["linda", "gary", "doug", "dale", "phyllis", "tyler"], "cc": [], "subject": "Minutes: Project IRON JAW: Kickoff", "body": "Minutes attached. Please reply with any corrections.\n\nDECISIONS\n- Success will look like a stapler.\n- Tyler's comment to be taken offline.\n\nACTION ITEMS\n- Doug, Three quotes, Today, before lunch\n- Gary, Stapler budget, Ongoing\n- Phyllis, Disposal memo, Today\n- Craig, Schedule a meeting to prepare for the next meeting, Today\n\nSTILL OPEN\n- Whether we need a stapler", "attachments": ["Minutes - Project IRON JAW Kickoff.docx"], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T10:30:00-05:00", "kind": "shift", "who": "craig", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T10:45:00-05:00", "kind": "shift", "who": "linda", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T10:45:00-05:00", "kind": "file", "who": "gary", "name": "Stapler Budget Tracker_v2.xlsx", "paused": 20.0}, {"at": "2026-12-15T10:45:00-05:00", "kind": "shift", "who": "gary", "read": 1, "seconds": 40.0}, {"at": "2026-12-15T10:45:00-05:00", "kind": "file", "who": "doug", "name": "Stapler Vendor Comparison.xlsx", "paused": 20.0}, {"at": "2026-12-15T10:45:00-05:00", "kind": "email", "who": "doug", "to": ["craig", "gary"], "cc": [], "subject": "Stapler quotes", "body": "Got three. Stapleton's the low bid once you count shipping. One of the sons says hi.", "attachments": ["Stapler Vendor Comparison.xlsx"], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T10:45:00-05:00", "kind": "shift", "who": "doug", "read": 1, "seconds": 60.0}, {"at": "2026-12-15T10:45:00-05:00", "kind": "shift", "who": "dale", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T10:45:00-05:00", "kind": "shift", "who": "phyllis", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T10:45:00-05:00", "kind": "shift", "who": "tyler", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T11:00:00-05:00", "kind": "invite", "who": "craig", "subject": "IRON JAW: Pre-Read Alignment (prep for the 3:00)", "start": "2026-12-15T13:15:00-05:00", "minutes": 30, "attendees": ["gary", "doug"], "agenda": "Align on the pre-read so that the pre-read is aligned.", "paused": 20.0}, {"at": "2026-12-15T11:00:00-05:00", "kind": "invite", "who": "craig", "subject": "IRON JAW: Steering Committee", "start": "2026-12-15T15:00:00-05:00", "minutes": 45, "attendees": ["ron", "linda", "gary", "doug", "phyllis", "tyler"], "agenda": "Select a stapler.", "paused": 20.0}, {"at": "2026-12-15T11:00:00-05:00", "kind": "shift", "who": "craig", "read": 1, "seconds": 60.0}, {"at": "2026-12-15T11:00:00-05:00", "kind": "shift", "who": "gary", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T11:00:00-05:00", "kind": "file", "who": "barb", "name": "Ergonomic Stapling - Participant Guide.docx", "paused": 20.0}, {"at": "2026-12-15T11:00:00-05:00", "kind": "invite", "who": "barb", "subject": "Ergonomic Stapling (MANDATORY)", "start": "2026-12-15T14:00:00-05:00", "minutes": 30, "attendees": ["craig", "gary", "doug", "dale", "linda", "phyllis", "tyler"], "agenda": "Safety moment. Wrist circles. Certification.", "paused": 20.0}, {"at": "2026-12-15T11:00:00-05:00", "kind": "shift", "who": "barb", "read": 0, "seconds": 60.0}, {"at": "2026-12-15T11:15:00-05:00", "kind": "file", "who": "gary", "name": "Stapler Budget Tracker_v3_FINAL.xlsx", "paused": 20.0}, {"at": "2026-12-15T11:15:00-05:00", "kind": "email", "who": "gary", "to": ["craig", "doug", "phyllis", "tyler"], "cc": [], "subject": "WHICH VERSION IS EVERYONE IN", "body": "I am in v3_FINAL. If you are in v2 you are looking at numbers from before 11:15.", "attachments": [], "importance": "high", "paused": 20.0}, {"at": "2026-12-15T11:15:00-05:00", "kind": "shift", "who": "gary", "read": 0, "seconds": 60.0}, {"at": "2026-12-15T11:30:00-05:00", "kind": "email", "who": "linda", "to": ["craig"], "cc": [], "subject": "Ron at 3:00", "body": "You have him from 3:00. He'll want to be walking to his car by 4:00. One page, large type.", "attachments": [], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T11:30:00-05:00", "kind": "shift", "who": "linda", "read": 0, "seconds": 40.0}, {"at": "2026-12-15T11:30:00-05:00", "kind": "shift", "who": "craig", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T11:30:00-05:00", "kind": "shift", "who": "phyllis", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T11:30:00-05:00", "kind": "shift", "who": "tyler", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T11:45:00-05:00", "kind": "shift", "who": "craig", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T11:45:00-05:00", "kind": "email", "who": "tyler", "to": ["craig"], "cc": [], "subject": "RE: Project IRON JAW", "body": "Hi Craig, just floating this to the top of your inbox! I still have the extra stapler.", "attachments": [], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T11:45:00-05:00", "kind": "shift", "who": "tyler", "read": 0, "seconds": 40.0}, {"at": "2026-12-15T13:00:00-05:00", "kind": "shift", "who": "craig", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T13:00:00-05:00", "kind": "shift", "who": "doug", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T13:15:00-05:00", "kind": "meeting", "who": "craig", "subject": "IRON JAW: Pre-Read Alignment (prep for the 3:00)", "attendees": ["craig", "gary", "doug"], "minutes": 30, "thread": [{"who": "Craig Lund", "text": "Quick one. I want to make sure there are no surprises in the 3:00, so let's have the 3:00 now, but shorter."}, {"who": "Gary Pruitt", "text": "Which tracker is everyone looking at? I'm in v3_FINAL. If you're in v2, please close it."}, {"who": "Doug Henning", "text": "The fax came through. It's a menu. I think I sent it to the wrong number, but the prices are good."}], "paused": 60.0}, {"at": "2026-12-15T13:45:00-05:00", "kind": "file", "who": "craig", "name": "Minutes - IRON JAW Pre-Read Alignment (prep for the 3 00).docx", "paused": 20.0}, {"at": "2026-12-15T13:45:00-05:00", "kind": "email", "who": "craig", "to": ["gary", "doug"], "cc": [], "subject": "Minutes: IRON JAW: Pre-Read Alignment (prep for the 3:00)", "body": "Minutes attached. Please reply with any corrections.\n\nDECISIONS\n- We are ready for the 3:00.\n\nACTION ITEMS\n- Gary, Tell everyone which version is final, Before the next final version\n\nSTILL OPEN\n- The fax", "attachments": ["Minutes - IRON JAW Pre-Read Alignment (prep for the 3 00).docx"], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T14:00:00-05:00", "kind": "meeting", "who": "barb", "subject": "Ergonomic Stapling (MANDATORY)", "attendees": ["linda", "craig", "gary", "doug", "barb", "dale", "phyllis", "tyler"], "minutes": 30, "thread": [{"who": "Barb Tillman", "text": "Welcome, welcome! There are muffins in spirit. Slide one: your wrist is a TEAM PLAYER."}, {"who": "Linda Marsh", "text": "We have this room until 2:30. There's a birthday after us."}, {"who": "Craig Lund", "text": "Great energy, Barb. Can this count toward project hours?"}, {"who": "Gary Pruitt", "text": "It's already in the tracker."}, {"who": "Doug Henning", "text": "Nothing to add from my side."}, {"who": "Dale Stokes", "text": "Is this being recorded? If so, I need to make room on the drive."}, {"who": "Phyllis Grant", "text": "I'll need a sign-in sheet. Seven-year retention."}, {"who": "Tyler Voss", "text": "I do still have the stapler, if a demo would help."}], "paused": 160.0}, {"at": "2026-12-15T14:30:00-05:00", "kind": "file", "who": "barb", "name": "Minutes - Ergonomic Stapling (MANDATORY).docx", "paused": 20.0}, {"at": "2026-12-15T14:30:00-05:00", "kind": "email", "who": "barb", "to": ["linda", "craig", "gary", "doug", "dale", "phyllis", "tyler"], "cc": [], "subject": "Minutes: Ergonomic Stapling (MANDATORY)", "body": "Minutes attached. Please reply with any corrections.\n\nDECISIONS\n- Everyone present is certified to staple through next December.\n\nACTION ITEMS\n- Everyone, Sign the sign-in sheet, Friday\n\nSTILL OPEN\n- Muffins", "attachments": ["Minutes - Ergonomic Stapling (MANDATORY).docx"], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T14:30:00-05:00", "kind": "shift", "who": "gary", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T14:30:00-05:00", "kind": "shift", "who": "doug", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T14:45:00-05:00", "kind": "shift", "who": "linda", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T14:45:00-05:00", "kind": "file", "who": "gary", "name": "Stapler Budget Tracker_v4_FINAL_FINAL.xlsx", "paused": 20.0}, {"at": "2026-12-15T14:45:00-05:00", "kind": "shift", "who": "gary", "read": 1, "seconds": 40.0}, {"at": "2026-12-15T14:45:00-05:00", "kind": "shift", "who": "doug", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T14:45:00-05:00", "kind": "shift", "who": "dale", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T14:45:00-05:00", "kind": "shift", "who": "phyllis", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T14:45:00-05:00", "kind": "shift", "who": "tyler", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T15:00:00-05:00", "kind": "meeting", "who": "craig", "subject": "IRON JAW: Steering Committee", "attendees": ["ron", "linda", "craig", "gary", "doug", "phyllis", "tyler"], "minutes": 45, "thread": [{"who": "Craig Lund", "text": "We're here to select a stapler. You should all have the pre-read, the vendor comparison, the charter and the minutes from the pre-read meeting."}, {"who": "Ron Kowalczyk", "text": "Why don't we just use an extra one? Somebody in this building must have an extra stapler."}, {"who": "Linda Marsh", "text": "Ron has a hard stop at 4."}, {"who": "Gary Pruitt", "text": "That's the best cost scenario I've seen all day. It saves $19.99. I'd have to add a tab."}, {"who": "Doug Henning", "text": "I can let my guys down easy. I'll keep the menu."}, {"who": "Phyllis Grant", "text": "An internal transfer needs no disposal memo. I withdraw the memo. I'll keep a copy of the memo."}, {"who": "Tyler Voss", "text": "Per my last email, I have one."}], "paused": 140.0}, {"at": "2026-12-15T15:45:00-05:00", "kind": "file", "who": "craig", "name": "Minutes - IRON JAW Steering Committee.docx", "paused": 20.0}, {"at": "2026-12-15T15:45:00-05:00", "kind": "email", "who": "craig", "to": ["ron", "linda", "gary", "doug", "phyllis", "tyler"], "cc": [], "subject": "Minutes: IRON JAW: Steering Committee", "body": "Minutes attached. Please reply with any corrections.\n\nDECISIONS\n- Use an existing stapler. Credit to Ron for the idea.\n\nACTION ITEMS\n- Tyler, Walk the stapler over, Already done, apparently\n- Craig, Final recommendation, Today\n\nSTILL OPEN\n- Lessons learned (recurring, no end date)", "attachments": ["Minutes - IRON JAW Steering Committee.docx"], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T15:45:00-05:00", "kind": "file", "who": "craig", "name": "Project IRON JAW - Final Recommendation.docx", "paused": 20.0}, {"at": "2026-12-15T15:45:00-05:00", "kind": "email", "who": "craig", "to": ["ron"], "cc": ["linda", "gary", "doug", "phyllis", "tyler"], "subject": "Project IRON JAW: Final Recommendation", "body": "All,\n\nWe recommend using an extra stapler we already own. Cost: $0. Thank you to Ron for the breakthrough, and to everyone for the journey.", "attachments": ["Project IRON JAW - Final Recommendation.docx"], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T15:45:00-05:00", "kind": "shift", "who": "craig", "read": 1, "seconds": 60.0}, {"at": "2026-12-15T16:00:00-05:00", "kind": "email", "who": "ron", "to": ["pat"], "cc": [], "subject": "RE: Stapler [WR-001]", "body": "DONE. Great work by Craig.", "attachments": [], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T16:00:00-05:00", "kind": "deliver", "who": "ron", "item": "WR-001", "to": "pat", "files": [], "title": "Stapler", "message": "DONE. Great work by Craig.", "paused": 20.0}, {"at": "2026-12-15T16:00:00-05:00", "kind": "shift", "who": "ron", "read": 2, "seconds": 40.0}, {"at": "2026-12-15T16:00:00-05:00", "kind": "shift", "who": "linda", "read": 2, "seconds": 20.0}, {"at": "2026-12-15T16:00:00-05:00", "kind": "email", "who": "gary", "to": ["craig", "ron"], "cc": [], "subject": "Stapler: final number", "body": "We saved $22.40. It took 17.75 hours, which is $1,207 at the blended rate. Net of savings I'm calling it roughly break-even.", "attachments": ["Stapler Budget Tracker_v4_FINAL_FINAL.xlsx"], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T16:00:00-05:00", "kind": "shift", "who": "gary", "read": 2, "seconds": 40.0}, {"at": "2026-12-15T16:00:00-05:00", "kind": "shift", "who": "doug", "read": 2, "seconds": 20.0}, {"at": "2026-12-15T16:00:00-05:00", "kind": "shift", "who": "phyllis", "read": 2, "seconds": 20.0}, {"at": "2026-12-15T16:00:00-05:00", "kind": "email", "who": "tyler", "to": ["pat"], "cc": [], "subject": "Stapler", "body": "Hi Pat! It's on your desk. I dropped it off at 8:50 this morning, sorry for the confusion.", "attachments": [], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T16:00:00-05:00", "kind": "shift", "who": "tyler", "read": 2, "seconds": 40.0}, {"at": "2026-12-15T16:15:00-05:00", "kind": "shift", "who": "craig", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T16:15:00-05:00", "kind": "email", "who": "pat", "to": ["ron", "craig"], "cc": [], "subject": "Stapler: all set", "body": "Got it, thank you all. Works great.\n\nSeparately, and no rush at all: the printer is low on toner.\n\nPat\n", "attachments": [], "importance": "normal"}, {"at": "2026-12-15T16:30:00-05:00", "kind": "request", "who": "pat", "item": "WR-002", "title": "Stapler: all set", "to": "ron"}, {"at": "2026-12-15T16:30:00-05:00", "kind": "file", "who": "craig", "name": "Project INKWELL - Charter.docx", "paused": 20.0}, {"at": "2026-12-15T16:30:00-05:00", "kind": "email", "who": "craig", "to": ["ron", "linda", "gary", "doug", "dale", "phyllis", "tyler"], "cc": [], "subject": "SAVE THE DATE: Project INKWELL Kickoff", "body": "Team, what a day. No time to rest on our laurels: toner. Tomorrow, 9:30. Please come having read the charter.", "attachments": ["Project INKWELL - Charter.docx"], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T16:30:00-05:00", "kind": "shift", "who": "craig", "read": 1, "seconds": 60.0}, {"at": "2026-12-15T16:45:00-05:00", "kind": "shift", "who": "linda", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T16:45:00-05:00", "kind": "shift", "who": "gary", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T16:45:00-05:00", "kind": "shift", "who": "doug", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T16:45:00-05:00", "kind": "shift", "who": "dale", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T16:45:00-05:00", "kind": "shift", "who": "phyllis", "read": 1, "seconds": 20.0}, {"at": "2026-12-15T16:45:00-05:00", "kind": "email", "who": "tyler", "to": ["craig"], "cc": [], "subject": "RE: SAVE THE DATE: Project INKWELL Kickoff", "body": "Hi Craig, there are four toner cartridges in the supply closet. I can go change it now?", "attachments": [], "importance": "normal", "paused": 20.0}, {"at": "2026-12-15T16:45:00-05:00", "kind": "shift", "who": "tyler", "read": 1, "seconds": 40.0}], "files": {"Ergonomic Stapling - Participant Guide.docx": {"kind": "docx", "blocks": [["title", "Ergonomic Stapling: You've Got This!!"], ["h1", "Your wrist is a TEAM PLAYER"], ["bullet", "Plant your feet"], ["bullet", "Breathe OUT on the staple"], ["bullet", "Never staple angry"], ["h1", "Knowledge check"], ["p", "Which end do the staples come out of? Discuss with a partner."]]}, "Fastener Disposal Memo (DRAFT).docx": {"kind": "docx", "blocks": [["title", "Memorandum: Disposal of Legacy Fastening Equipment"], ["h1", "Summary"], ["p", "The existing stapler predates the asset register. It cannot be removed from a register it was never on. It must therefore be added, so that it can be removed."], ["h1", "Recommendation"], ["bullet", "Add the stapler to the register"], ["bullet", "Wait a respectful interval"], ["bullet", "Remove the stapler from the register"]]}, "Minutes - Ergonomic Stapling (MANDATORY).docx": {"kind": "docx", "blocks": [["title", "Minutes: Ergonomic Stapling (MANDATORY)"], ["h1", "Decisions"], ["bullet", "Everyone present is certified to staple through next December."], ["h1", "Action items"], ["table", [["Owner", "Action", "Due"], ["Everyone", "Sign the sign-in sheet", "Friday"]]], ["h1", "Still open"], ["bullet", "Muffins"]]}, "Minutes - IRON JAW Pre-Read Alignment (prep for the 3 00).docx": {"kind": "docx", "blocks": [["title", "Minutes: IRON JAW: Pre-Read Alignment (prep for the 3:00)"], ["h1", "Decisions"], ["bullet", "We are ready for the 3:00."], ["h1", "Action items"], ["table", [["Owner", "Action", "Due"], ["Gary", "Tell everyone which version is final", "Before the next final version"]]], ["h1", "Still open"], ["bullet", "The fax"]]}, "Minutes - IRON JAW Steering Committee.docx": {"kind": "docx", "blocks": [["title", "Minutes: IRON JAW: Steering Committee"], ["h1", "Decisions"], ["bullet", "Use an existing stapler. Credit to Ron for the idea."], ["h1", "Action items"], ["table", [["Owner", "Action", "Due"], ["Tyler", "Walk the stapler over", "Already done, apparently"], ["Craig", "Final recommendation", "Today"]]], ["h1", "Still open"], ["bullet", "Lessons learned (recurring, no end date)"]]}, "Minutes - Project IRON JAW Kickoff.docx": {"kind": "docx", "blocks": [["title", "Minutes: Project IRON JAW: Kickoff"], ["h1", "Decisions"], ["bullet", "Success will look like a stapler."], ["bullet", "Tyler's comment to be taken offline."], ["h1", "Action items"], ["table", [["Owner", "Action", "Due"], ["Doug", "Three quotes", "Today, before lunch"], ["Gary", "Stapler budget", "Ongoing"], ["Phyllis", "Disposal memo", "Today"], ["Craig", "Schedule a meeting to prepare for the next meeting", "Today"]]], ["h1", "Still open"], ["bullet", "Whether we need a stapler"]]}, "Project INKWELL - Charter.docx": {"kind": "docx", "blocks": [["title", "Project INKWELL: Charter"], ["h1", "Background"], ["p", "The printer is low on toner."], ["h1", "Objective"], ["p", "To be determined at the kickoff."]]}, "Project IRON JAW - Charter.docx": {"kind": "docx", "blocks": [["title", "Project IRON JAW: Charter"], ["h1", "Background"], ["p", "On the morning of record, a stapler jammed. This document exists so that we never have to wonder what we did next."], ["h1", "Objective"], ["p", "Return one (1) colleague to full stapling capability."], ["h1", "Success criteria"], ["bullet", "Paper enters the stapler as several sheets and leaves as one unit"], ["bullet", "Stakeholders feel heard"], ["h1", "Governance"], ["table", [["Role", "Name"], ["Executive sponsor", "Ron Kowalczyk"], ["Project lead", "Craig Lund"], ["Spreadsheets", "Gary Pruitt"], ["Does the work", "Tyler Voss"]]]]}, "Project IRON JAW - Final Recommendation.docx": {"kind": "docx", "blocks": [["title", "Project IRON JAW: Final Recommendation"], ["h1", "Recommendation"], ["p", "Use the extra stapler. It exists, it works, and it is already in the building."], ["h1", "Options considered"], ["table", [["Option", "Cost", "Outcome"], ["Buy from Stapleton & Sons", "$22.40", "Declined"], ["Wait for the fax", "Unknown", "It was a menu"], ["Use the extra stapler", "$0.00", "Selected"]]], ["h1", "Acknowledgements"], ["p", "This would not have been possible without Ron's question at 3:04."]]}, "Stapler Budget Tracker.xlsx": {"kind": "xlsx", "sheets": [{"name": "Summary", "rows": [[{"v": "Line item", "f": null}, {"v": "Qty", "f": null}, {"v": "Unit cost", "f": null}, {"v": "Total", "f": null}], [{"v": "Stapler", "f": null}, {"v": 1, "f": null}, {"v": 19.99, "f": null}, {"v": 19.99, "f": "=B2*C2"}], [{"v": "Shipping", "f": null}, {"v": 1, "f": null}, {"v": 6.5, "f": null}, {"v": 6.5, "f": "=B3*C3"}], [{"v": "Staples (box of 5000)", "f": null}, {"v": 1, "f": null}, {"v": 4.25, "f": null}, {"v": 4.25, "f": "=B4*C4"}], [{"v": "Contingency (15%)", "f": null}, {"v": 1, "f": null}, {"v": 4.611, "f": "=SUM(D2:D4)*0.15"}, {"v": 4.611, "f": "=B5*C5"}], [{"v": "TOTAL", "f": null}, {"v": null, "f": null}, {"v": null, "f": null}, {"v": 35.351, "f": "=SUM(D2:D5)"}]]}]}, "Stapler Budget Tracker_v2.xlsx": {"kind": "xlsx", "sheets": [{"name": "Summary", "rows": [[{"v": "Line item", "f": null}, {"v": "Qty", "f": null}, {"v": "Unit cost", "f": null}, {"v": "Total", "f": null}], [{"v": "Stapler", "f": null}, {"v": 1, "f": null}, {"v": 22.4, "f": null}, {"v": 22.4, "f": "=B2*C2"}], [{"v": "Staples (box of 5000)", "f": null}, {"v": 1, "f": null}, {"v": 4.25, "f": null}, {"v": 4.25, "f": "=B3*C3"}], [{"v": "TOTAL", "f": null}, {"v": null, "f": null}, {"v": null, "f": null}, {"v": 26.65, "f": "=SUM(D2:D3)"}]]}]}, "Stapler Budget Tracker_v3_FINAL.xlsx": {"kind": "xlsx", "sheets": [{"name": "Summary", "rows": [[{"v": "Line item", "f": null}, {"v": "Qty", "f": null}, {"v": "Unit cost", "f": null}, {"v": "Total", "f": null}], [{"v": "Stapler", "f": null}, {"v": 1, "f": null}, {"v": 22.4, "f": null}, {"v": 22.4, "f": "=B2*C2"}], [{"v": "Staples (box of 5000)", "f": null}, {"v": 1, "f": null}, {"v": 4.25, "f": null}, {"v": 4.25, "f": "=B3*C3"}], [{"v": "Rounding", "f": null}, {"v": 1, "f": null}, {"v": 0.35, "f": null}, {"v": 0.35, "f": "=B4*C4"}], [{"v": "TOTAL", "f": null}, {"v": null, "f": null}, {"v": null, "f": null}, {"v": 27, "f": "=SUM(D2:D4)"}]]}]}, "Stapler Budget Tracker_v4_FINAL_FINAL.xlsx": {"kind": "xlsx", "sheets": [{"name": "Summary", "rows": [[{"v": "Line item", "f": null}, {"v": "Hours", "f": null}, {"v": "Rate", "f": null}, {"v": "Total", "f": null}], [{"v": "Kickoff (7 people, 1 hr)", "f": null}, {"v": 7, "f": null}, {"v": 68, "f": null}, {"v": 476, "f": "=B2*C2"}], [{"v": "Pre-read alignment (3 people, 30 min)", "f": null}, {"v": 1.5, "f": null}, {"v": 68, "f": null}, {"v": 102, "f": "=B3*C3"}], [{"v": "Ergonomic stapling (8 people, 30 min)", "f": null}, {"v": 4, "f": null}, {"v": 68, "f": null}, {"v": 272, "f": "=B4*C4"}], [{"v": "Steering committee (7 people, 45 min)", "f": null}, {"v": 5.25, "f": null}, {"v": 68, "f": null}, {"v": 357, "f": "=B5*C5"}], [{"v": "Stapler", "f": null}, {"v": 1, "f": null}, {"v": 22.4, "f": null}, {"v": 22.4, "f": "=B6*C6"}], [{"v": "TOTAL", "f": null}, {"v": 17.75, "f": "=SUM(B2:B5)"}, {"v": null, "f": null}, {"v": 1229.4, "f": "=SUM(D2:D6)"}]]}]}, "Stapler Vendor Comparison.xlsx": {"kind": "xlsx", "sheets": [{"name": "Quotes", "rows": [[{"v": "Vendor", "f": null}, {"v": "Unit price", "f": null}, {"v": "Shipping", "f": null}, {"v": "Total", "f": null}, {"v": "Lead time", "f": null}, {"v": "How we got the quote", "f": null}], [{"v": "Big Dave's Office Supply", "f": null}, {"v": 18.75, "f": null}, {"v": 7.95, "f": null}, {"v": 26.7, "f": "=B2+C2"}, {"v": "3 days", "f": null}, {"v": "Called Dave", "f": null}], [{"v": "Stapleton & Sons", "f": null}, {"v": 22.4, "f": null}, {"v": 0, "f": null}, {"v": 22.4, "f": "=B3+C3"}, {"v": "1 day", "f": null}, {"v": "Called a son", "f": null}], [{"v": "Regional Fastener Concern", "f": null}, {"v": 16.1, "f": null}, {"v": 12.5, "f": null}, {"v": 28.6, "f": "=B4+C4"}, {"v": "6 weeks", "f": null}, {"v": "Fax (pending, may be a menu)", "f": null}], [{"v": "Lowest total", "f": null}, {"v": null, "f": null}, {"v": null, "f": null}, {"v": 22.4, "f": "=MIN(D2:D4)"}, {"v": null, "f": null}, {"v": null, "f": null}]]}]}, "Work Request Log.xlsx": {"kind": "xlsx", "sheets": [{"name": "Requests", "rows": [[{"v": "Number", "f": null}, {"v": "What", "f": null}, {"v": "Asked by", "f": null}, {"v": "Who has it", "f": null}, {"v": "Status", "f": null}, {"v": "Opened", "f": null}, {"v": "Due", "f": null}, {"v": "Files", "f": null}], [{"v": "WR-001", "f": null}, {"v": "Stapler", "f": null}, {"v": "Pat Whitfield", "f": null}, {"v": null, "f": null}, {"v": "closed", "f": null}, {"v": "2026-12-15 08:00", "f": null}, {"v": null, "f": null}, {"v": null, "f": null}], [{"v": "WR-002", "f": null}, {"v": "Stapler: all set", "f": null}, {"v": "Pat Whitfield", "f": null}, {"v": "Ron Kowalczyk", "f": null}, {"v": "open", "f": null}, {"v": "2026-12-15 16:15", "f": null}, {"v": null, "f": null}, {"v": null, "f": null}]]}]}}, "fonts": {"Ron Kowalczyk": "Arial Black", "Linda Marsh": "Garamond", "Craig Lund": "Century Gothic", "Gary Pruitt": "Courier New", "Tom Becker": "Calibri", "Doug Henning": "Calibri", "Barb Tillman": "Comic Sans MS", "Dale Stokes": "Lucida Console", "Phyllis Grant": "Times New Roman", "Tyler Voss": "Calibri"}, "score": {"emails": 24, "emails_to_multiple_people": 15, "meetings": 4, "meeting_hours": 17.8, "spreadsheets": 5, "word_documents": 9, "files_named_final": 2, "requests": 2, "delivered": 1, "checked": 0, "sent_back": 0, "shifts": 70, "pause_hours": 0.4}, "cost": null}</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const ask = new URLSearchParams(location.hash.slice(1));
+// The floor, the mail and the calendar show one day at a time. Requests can run for longer.
+const everything = D.events, days = [...new Set(everything.map(e => e.at.slice(0, 10)))].sort();
+const today = days.includes(ask.get("day")) ? ask.get("day") : days.at(-1);
+D.events = everything.filter(e => e.at.slice(0, 10) === today);
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const people = new Map(D.people.map(p => [p.id, p]));
+const first = id => (people.get(id)?.name ?? id).split(" ")[0];
+const minutesOf = iso => +iso.slice(11, 13) * 60 + +iso.slice(14, 16);
+const hhmm = m => `${((Math.floor(m / 60) + 11) % 12) + 1}:${String(Math.floor(m % 60)).padStart(2, "0")} ${m >= 720 ? "PM" : "AM"}`;
+const crowd = ids => ids.length > 3 ? `${ids.slice(0, 2).map(first).join(", ")} and ${ids.length - 2} more` : ids.map(first).join(", ");
+
+$("title").textContent = `${D.company}${D.motto ? ` - "${D.motto}"` : ""}`;
+$("note").textContent = D.note;
+
+// What happened, and when to show it. Everything in a tick is stamped with the same minute, so fan it out.
+const BIG = D.people.length > 40;
+const ticks = {};
+for (const e of D.events) if (e.kind === "email") (ticks[e.at] ??= []).push(e);
+for (const list of Object.values(ticks)) list.forEach((e, i) => e.show = minutesOf(e.at) + (i + .3) * 13 / list.length);
+const emails = D.events.filter(e => e.kind === "email").sort((a, b) => a.show - b.show);
+const meetings = D.events.filter(e => e.kind === "meeting").map(e => ({ ...e, from: minutesOf(e.at), to: minutesOf(e.at) + e.minutes }));
+const blocks = D.events.filter(e => e.kind === "block").map(e => ({ ...e, from: minutesOf(e.start), to: minutesOf(e.start) + e.minutes }));
+const saved = D.events.filter(e => e.kind === "file").map(e => ({ ...e, show: minutesOf(e.at) + 1 }));
+const byName = new Map(D.people.map(p => [p.name, p.id]));
+const lines = emails.map(e => ({ at: e.show, email: e }));
+for (const m of meetings) m.thread.forEach((t, i) => lines.push({ at: m.from + (i + .2) * m.minutes / m.thread.length, meeting: m, who: byName.get(t.who), text: t.text }));
+lines.sort((a, b) => a.at - b.at);
+
+// Playback gives every message time to be read and hurries through the quiet bits.
+const keys = [[0, D.opens]];
+if (BIG) {
+  let clock = 0;
+  for (let at = D.opens; at < D.closes; at += 15) keys.push([clock += lines.some(l => l.at >= at && l.at < at + 15) ? 3.2 : .2, Math.min(at + 15, D.closes)]);
+}
+else {
+  let clock = 0, at = D.opens;
+  for (const line of lines) { clock += Math.max(line === lines[0] ? .4 : 0, (line.at - at) / 45); keys.push([clock, line.at]); clock += 2.4; at = line.at + Math.min(2, .01); keys.push([clock, at]); }
+  keys.push([clock + 1.5, D.closes]);
+}
+const LENGTH = keys.at(-1)[0];
+const timeAt = s => { let i = keys.findIndex(k => k[0] >= s); if (i < 1) return i ? D.closes : keys[0][1]; const [a, x] = keys[i - 1], [b, y] = keys[i]; return b === a ? y : x + (y - x) * (s - a) / (b - a); };
+const secondsFor = at => { const i = keys.findIndex(k => k[1] >= at); if (i < 1) return i ? LENGTH : 0; const [a, x] = keys[i - 1], [b, y] = keys[i]; return y === x ? a : a + (b - a) * (at - x) / (y - x); };
+
+// The floor plan
+const canvas = $("canvas"), ctx = canvas.getContext("2d");
+const staff = D.people.filter(p => !p.human), team = new Map();
+for (const p of staff) team.set(p.boss, [...(team.get(p.boss) ?? []), p]);
+const seated = p => [p, ...(team.get(p.id) ?? []).flatMap(seated)]; // Big floors seat people with their team.
+const agents = BIG ? (team.get(null) ?? []).flatMap(seated) : staff, humans = D.people.filter(p => p.human);
+const cols = BIG ? Math.ceil(Math.sqrt(agents.length * 1.25)) : Math.min(3, agents.length), rows = Math.ceil(agents.length / cols);
+const DX = 2.7, DY = 2.7, seat = new Map();
+agents.forEach((p, i) => seat.set(p.id, { x: i % cols * DX, y: Math.floor(i / cols) * DY }));
+humans.forEach((p, i) => seat.set(p.id, { x: i * DX, y: rows * DY + .9 }));
+const room = BIG ? null : { x: cols * DX + .7, y: .2, w: 4.6, d: Math.max(rows * DY + 1.2, 6) };
+const floorW = room ? room.x + room.w + .4 : cols * DX, floorD = rows * DY + .9 + DY;
+const SKIN = ["#f1c9a5", "#e0ac84", "#c68a5e", "#8d5a3b", "#f5d6bd"], HAIR = ["#cfcfcf", "#f2f2f2", "#6b4a2f", "#8f8f8f", "#2d2320", "#b98a4e"],
+  SHIRT = ["#f3f3f0", "#a9c3e6", "#e6d9a9", "#c9a9a0", "#9fbf9f", "#d8c7e6"];
+let unit = 30, ox = 0, oy = 0, view = { w: 0, h: 0 };
+const iso = (x, y, z = 0) => [ox + (x - y) * .866 * unit, oy + (x + y) * .5 * unit - z * unit];
+const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(c => Math.round(Math.min(255, c * f))).join()})`; };
+function quad(points, fill) { ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+function box(x, y, z, w, d, h, color, side = color) {
+  quad([iso(x, y + d, z), iso(x + w, y + d, z), iso(x + w, y + d, z + h), iso(x, y + d, z + h)], shade(color, .84));
+  quad([iso(x + w, y, z), iso(x + w, y + d, z), iso(x + w, y + d, z + h), iso(x + w, y, z + h)], side === color ? shade(color, .7) : side);
+  quad([iso(x, y, z + h), iso(x + w, y, z + h), iso(x + w, y + d, z + h), iso(x, y + d, z + h)], color);
+}
+function person(id, x, y, z = 0) {
+  const n = [...id].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7), p = people.get(id);
+  box(x - .26, y - .26, z + .42, .52, .52, .62, p.human ? "#e8923c" : SHIRT[n % SHIRT.length]);
+  box(x - .19, y - .19, z + 1.04, .38, .38, .36, SKIN[(n >>> 3) % SKIN.length]);
+  if (n % 7) box(x - .21, y - .21, z + 1.34, .42, .42, .1, HAIR[(n >>> 6) % HAIR.length]);
+}
+function cubicle(id, state) {
+  const { x, y } = seat.get(id), human = people.get(id).human, wall = human ? "#dcb58a" : "#c3b8a0";
+  quad([iso(x, y), iso(x + 2.1, y), iso(x + 2.1, y + 2.1), iso(x, y + 2.1)], human ? "#c9a679" : "#8f9aa0");
+  box(x, y, 0, 2.1, .1, 1.15, wall); box(x, y, 0, .1, 2.1, 1.15, wall);
+  box(x + .12, y + .2, .55, .75, 1.75, .08, "#a98158");
+  box(x + .2, y + .75, .63, .5, .62, .5, "#d9d3c0", state.busy ? "#aef0c0" : state.away ? "#23302b" : "#4d7d8f");
+  box(x + .25, y + 1.5, .63, .4, .32, state.paper ? .34 : .08, "#ffffff");
+  if (!state.away) person(id, x + 1.25, y + 1.05); else box(x + 1.02, y + .82, .35, .46, .46, .1, "#4a4a52");
+}
+const ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function chairAt(meeting, id) {
+  const i = meeting.attendees.indexOf(id), n = meeting.attendees.length;
+  if (BIG) { const home = seat.get(meeting.who), a = i / n * Math.PI * 2; return { x: home.x + 1.1 + Math.cos(a) * 1.2, y: home.y + 1.1 + Math.sin(a) * 1.2 }; }
+  const left = i % 2, row = Math.floor(i / 2), gap = (room.d - 1.6) / Math.max(1, Math.ceil(n / 2) - 1 || 1);
+  return { x: room.x + (left ? .75 : room.w - .75), y: room.y + .8 + row * gap };
+}
+function envelope(x, y, size, high) {
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = high ? "#b3261e" : "#3b3a35"; ctx.lineWidth = Math.max(1, size / 14);
+  ctx.fillRect(x - size / 2, y - size / 3, size, size * .66); ctx.strokeRect(x - size / 2, y - size / 3, size, size * .66);
+  ctx.beginPath(); ctx.moveTo(x - size / 2, y - size / 3); ctx.lineTo(x, y + size * .08); ctx.lineTo(x + size / 2, y - size / 3); ctx.stroke();
+}
+function tag(text, x, y, fill = "#fffdf4", ink = "#111", bold = false) {
+  ctx.font = `${bold ? "700 " : ""}${clamp(unit * .36, 10, 14)}px Tahoma,Verdana,sans-serif`;
+  const w = ctx.measureText(text).width + 10, h = clamp(unit * .52, 15, 21);
+  ctx.fillStyle = fill; ctx.fillRect(x - w / 2, y - h / 2, w, h); ctx.strokeStyle = "#45433d"; ctx.lineWidth = 1; ctx.strokeRect(x - w / 2 + .5, y - h / 2 + .5, w, h);
+  ctx.fillStyle = ink; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, x, y + 1);
+}
+function bubble(text, x, y) {
+  const size = clamp(unit * .42, 12, 17), wide = Math.min(330, view.w * .62); ctx.font = `${size}px Tahoma,Verdana,sans-serif`;
+  const rowsOut = []; let row = "";
+  for (const word of text.replace(/\s+/g, " ").split(" ")) { if (row && ctx.measureText(`${row} ${word}`).width > wide - 24) { rowsOut.push(row); row = word; } else row = row ? `${row} ${word}` : word; }
+  rowsOut.push(row); if (rowsOut.length > 5) { rowsOut.length = 5; rowsOut[4] += " ..."; }
+  const w = Math.max(...rowsOut.map(r => ctx.measureText(r).width)) + 24, lh = size * 1.35, h = rowsOut.length * lh + 16;
+  const bx = clamp(x - w / 2, 8, view.w - w - 8), by = clamp(y - h - 16, 8, view.h - h - 8);
+  ctx.fillStyle = "#fffef2"; ctx.strokeStyle = "#111"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.rect(bx, by, w, h); ctx.fill(); ctx.stroke();
+  const tip = clamp(x, bx + 14, bx + w - 14);
+  if (by + h < y) { ctx.beginPath(); ctx.moveTo(tip - 8, by + h - 1); ctx.lineTo(x, y - 2); ctx.lineTo(tip + 8, by + h - 1); ctx.fill(); ctx.beginPath(); ctx.moveTo(tip - 8, by + h); ctx.lineTo(x, y - 2); ctx.lineTo(tip + 8, by + h); ctx.stroke(); }
+  ctx.fillStyle = "#111"; ctx.textAlign = "left"; ctx.textBaseline = "top"; rowsOut.forEach((r, i) => ctx.fillText(r, bx + 12, by + 9 + i * lh));
+}
+function stateOf(id, t) {
+  const meeting = meetings.find(m => t >= m.from && t < m.to && m.attendees.includes(id));
+  const block = meeting ? null : blocks.find(b => b.who === id && t >= b.from && t < b.to);
+  return { meeting, block, away: !!(meeting || block) };
+}
+let latest = null;
+function draw(t, seconds) {
+  ctx.clearRect(0, 0, view.w, view.h);
+  quad([iso(-.5, -.5), iso(floorW, -.5), iso(floorW, floorD), iso(-.5, floorD)], "#a3b3ae");
+  const states = new Map(D.people.map(p => [p.id, stateOf(p.id, t)]));
+  for (const e of emails) { if (e.show > t) break; if (t - e.show < 6) states.get(e.who).busy = !states.get(e.who).away; }
+  const jobs = D.people.map(p => ({ depth: seat.get(p.id).x + seat.get(p.id).y, run: () => cubicle(p.id, states.get(p.id)) }));
+  if (room) jobs.push({ depth: room.x + room.y - 3, run() {
+    quad([iso(room.x, room.y), iso(room.x + room.w, room.y), iso(room.x + room.w, room.y + room.d), iso(room.x, room.y + room.d)], "#6f7f96");
+    box(room.x, room.y - .1, 0, room.w, .1, 1.6, "#d5cfbf");
+  } }, { depth: room.x + room.y + room.d * .5 + 1.4, run: () => box(room.x + 1.45, room.y + .6, .5, room.w - 2.9, room.d - 1.2, .1, "#7a4f30") });
+  if (room) {
+    const y = rows * DY + 1.3;
+    for (const [x, run] of [
+      [4.2, () => { box(4.2, y, 0, .6, .6, .95, "#eceae2"); box(4.28, y + .08, .95, .44, .44, .6, "#8fc3e8"); }],
+      [5.7, () => { box(5.7, y, 0, 1.3, .8, .9, "#cfcabb"); box(5.8, y + .1, .9, 1.1, .6, .16, "#77746a"); }],
+      [7.9, () => { box(7.9, y, 0, .9, .8, 1.9, "#f4f2ea"); box(8.82, y + .12, 1.1, .02, .4, .45, "#fff3a8"); }],
+    ]) jobs.push({ depth: x + y, run });
+  }
+  for (const [id, s] of states) if (s.meeting) {
+    const c = chairAt(s.meeting, id), home = seat.get(id), k = ease(Math.min(clamp((t - s.meeting.from + .5) / 1.2, 0, 1), BIG ? 1 : 1));
+    const x = home.x + 1.25 + (c.x - home.x - 1.25) * k, y = home.y + 1.05 + (c.y - home.y - 1.05) * k;
+    s.x = x; s.y = y; jobs.push({ depth: x + y + .2 - (room && x < room.x + 2 ? .4 : 0), run: () => person(id, x, y) });
+  }
+  jobs.sort((a, b) => a.depth - b.depth).forEach(j => j.run());
+  if (!BIG) {
+    for (const p of D.people) {
+      const { x, y } = seat.get(p.id), s = states.get(p.id);
+      tag(first(p.id) + (p.human ? " (human)" : ""), ...iso(x + 1.62, y + 1.5, .02), p.human ? "#ffe3bd" : undefined, undefined, true);
+      if (s.block) { const name = s.block.subject; tag(name.length > 34 ? name.slice(0, 32) + "..." : name, ...iso(x + 1, y + 1, 1.5), "#fff3a8"); }
+    }
+    const y = rows * DY + 1.3, low = emails.some(e => e.show <= t && /low on toner/i.test(e.body));
+    tag(low ? "LOW TONER" : "Copier", ...iso(6.3, y + .8, -.3), low ? "#ffd0cb" : undefined); tag("Fridge (see Barb's email)", ...iso(8.4, y + .8, -.3));
+    const here = meetings.find(m => t >= m.from && t < m.to);
+    tag(here ? here.subject.slice(0, 44) : "Conference Room B", ...iso(room.x + room.w / 2, room.y, 1.95), here ? "#12306b" : "#fffdf4", here ? "#fff" : "#111", true);
+  }
+  const hover = line => seconds - secondsFor(line);
+  for (const e of emails) {
+    if (e.show > t + .02) break;
+    const age = BIG ? (t - e.show) / 14 : hover(e.show) / 1.7; if (age < 0 || age > 1) continue;
+    const a = seat.get(e.who), k = ease(age);
+    for (const id of [...e.to, ...e.cc]) {
+      const b = seat.get(id); if (!b) continue;
+      const p = iso(a.x + 1.2 + (b.x - a.x) * k, a.y + 1 + (b.y - a.y) * k, 1.2 + Math.sin(k * Math.PI) * (BIG ? 4 : 2.6));
+      envelope(...p, Math.max(5, unit * (BIG ? .8 : .7)), e.importance === "high");
+    }
+  }
+  latest = null; for (const line of lines) { if (line.at > t + .02) break; latest = line; }
+  if (latest && !BIG && hover(latest.at) < 2.6) {
+    const id = latest.email?.who ?? latest.who, s = states.get(id), home = seat.get(id);
+    const spot = s?.x !== undefined ? [s.x, s.y] : [home.x + 1.25, home.y + 1.05];
+    bubble(latest.text ?? opener(latest.email.body), ...iso(...spot, 1.6));
+  }
+}
+const opener = body => { const parts = body.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean); return (parts.find(p => p.length > 24) ?? parts[0] ?? "").slice(0, 260); };
+let shownLine;
+function panel(t) {
+  $("time").textContent = $("clock").textContent = hhmm(t);
+  if (latest !== shownLine) {
+    shownLine = latest; const box = $("now"); box.replaceChildren();
+    if (!latest) box.append(el("p", { className: "meta", textContent: "The lights are on. Nobody has emailed yet." }));
+    else if (latest.email) {
+      const e = latest.email;
+      box.append(el("div", { className: "who", textContent: people.get(e.who)?.name ?? e.who }), el("div", { className: "meta", textContent: `To: ${crowd([...e.to, ...e.cc])}` }),
+        el("h2", { textContent: e.subject }), el("p", { textContent: e.body.trim().slice(0, 700) }));
+      if (e.attachments.length) box.append(el("div", { className: "meta", textContent: `Attached: ${e.attachments.join(", ")}` }));
+    } else box.append(el("div", { className: "meta", textContent: `In a meeting, ${latest.meeting.attendees.length} people` }), el("h2", { textContent: latest.meeting.subject }),
+      el("div", { className: "who", textContent: people.get(latest.who)?.name ?? "" }), el("p", { textContent: latest.text }));
+  }
+  const held = meetings.filter(m => m.from <= t), files = saved.filter(f => f.show <= t);
+  const hours = held.reduce((sum, m) => sum + m.attendees.length * (Math.min(t, m.to) - m.from) / 60, 0);
+  const rowsOut = [["Emails sent", emails.filter(e => e.show <= t).length], ["Meetings held", held.length], ["Person-hours in meetings", hours.toFixed(1)],
+    ["Files on the S: drive", files.length], ["Files named FINAL", files.filter(f => f.name.includes("FINAL")).length]];
+  if (D.cost !== null) rowsOut.push(["Claude, all day", `$${D.cost.toFixed(2)}`]);
+  $("score").querySelector("tbody").replaceChildren(...rowsOut.map(([k, v]) => el("tr", {}, el("td", { textContent: k }), el("td", { textContent: v.toLocaleString() }))));
+}
+function fit() {
+  const r = canvas.parentElement.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; if (!r.width) return;
+  view = { w: r.width, h: r.height }; canvas.width = r.width * dpr; canvas.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const spanX = (floorW + floorD + 1) * .866, spanY = (floorW + floorD + 1) * .5 + (BIG ? 4 : 2.6);
+  unit = Math.min(r.width / spanX, r.height / spanY) * .98;
+  ox = r.width / 2 - (floorW - floorD) * .433 * unit; oy = (r.height - ((floorW + floorD) * .5 - (BIG ? 3 : 1.6)) * unit) / 2;
+  render();
+}
+let seconds = 0, playing = false, rate = 1, stamp = 0;
+function render() { const t = timeAt(seconds); draw(t, seconds); panel(t); $("scrub").value = seconds / LENGTH * 1000; }
+function frame(now) {
+  if (playing) { seconds = Math.min(LENGTH, seconds + Math.min(.1, (now - stamp) / 1000) * rate); if (seconds >= LENGTH) setPlaying(false); if ($("floor").classList.contains("on")) render(); }
+  stamp = now; requestAnimationFrame(frame);
+}
+function setPlaying(on) { playing = on; $("play").textContent = on ? "Pause" : seconds >= LENGTH ? "Replay" : "Play"; }
+$("play").onclick = () => { if (seconds >= LENGTH) seconds = 0; setPlaying(!playing); };
+$("speed").onclick = () => { rate = rate === 4 ? 1 : rate * 2; $("speed").textContent = `${rate}x`; };
+$("scrub").oninput = e => { setPlaying(false); seconds = e.target.value / 1000 * LENGTH; render(); };
+
+// Requests: the inter-office envelope, with everybody who has had it
+const jobs = new Map();
+for (const e of everything) {
+  if (e.kind === "request") jobs.set(e.item, { ...e, hops: [], state: "Open" });
+  const job = jobs.get((e.item ?? "").split("-").slice(0, 2).join("-")); if (!job) continue;
+  job.hops.push(e);
+  if (e.kind === "deliver") job.state = "Delivered"; else if (e.kind === "stuck") job.state = "Stalled"; else if (e.kind === "ask") job.state = "Waiting for an answer"; else if (e.kind === "close" && e.item === job.item && job.state !== "Delivered") job.state = "Closed";
+}
+const full = id => people.get(id)?.name ?? id ?? "";
+function openJob(id) {
+  const job = jobs.get(id), started = new Map(), table = el("tbody"), opened = new Set();
+  for (const e of job.hops) {
+    const stamp = { review: e.approved ? "approved" : "returned", deliver: "delivered", stuck: "stalled", ask: "question" }[e.kind];
+    const [text, notes] = {
+      request: () => [`asked for "${e.title}"`], assign: () => [`handed down "${e.title}"`],
+      submit: () => ["sent it up to be checked"], review: () => [e.approved ? "checked it" : "sent it back", e.notes], ask: () => ["asked a question"],
+      deliver: () => ["sent the answer"], close: () => ["closed it", e.reason], stuck: () => ["has had it too long"],
+    }[e.kind]?.() ?? [null]; if (!text) continue;
+    const since = started.get(e.who) ?? "0";
+    const looked = e.kind === "request" ? [] : everything.filter(x => x.kind === "research" && x.who === e.who && x.at > since && x.at <= e.at && !opened.has(x)); looked.forEach(x => opened.add(x));
+    started.set(e.who, e.at);
+    const to = e.kind === "review" ? e.of : e.to, at = `${days.length > 1 ? `${e.at.slice(5, 10).replace("-", "/")} ` : ""}${hhmm(minutesOf(e.at))}`;
+    const cell = el("td", {}, ...(stamp ? [el("span", { className: `stamp ${stamp}`, textContent: stamp })] : []), el("span", { textContent: `${first(e.who)} ${text}.` }));
+    if (notes) cell.append(el("p", { className: "hand", textContent: notes }));
+    if (e.files?.length) cell.append(el("div", { className: "attach" }, ...e.files.filter(f => D.files[f]).map(name => { const b = el("button", { className: "btn", textContent: name }); b.onclick = () => { show("drive"); openFile(name); }; return b; })));
+    if (looked.length) cell.append(el("details", {}, el("summary", { textContent: `Looked at ${looked.length} thing${looked.length > 1 ? "s" : ""} first` }), el("ul", {}, ...looked.map(x => el("li", { textContent: x.what })))));
+    table.append(el("tr", {}, el("td", { textContent: at }), el("td", { textContent: e.item }), el("td", { textContent: full(e.who) }), el("td", { textContent: to ? full(to) : "" }), cell));
+  }
+  $("slip").replaceChildren(el("div", { className: "envelope" }, el("h2", { textContent: "INTER-OFFICE MAIL" }), el("p", { textContent: `${job.item}: ${job.title}. ${job.state}.` }),
+    el("table", {}, el("thead", {}, el("tr", {}, ...["Time", "No.", "From", "To", "Remarks"].map(h => el("th", { textContent: h })))), table)));
+}
+for (const job of [...jobs.values()].reverse()) { const b = el("button", {}, job.title, el("small", { textContent: `${job.item}, ${job.state.toLowerCase()}` })); b.onclick = () => { pick($("jobs"), b); openJob(job.item); }; $("jobs").append(b); }
+if (!jobs.size) $("jobs").append(el("p", { className: "empty", textContent: "Nobody has asked for anything." }));
+
+// Mail
+let mailbox = agents[0].id;
+function pick(list, button) { list.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b === button)); }
+function openMailbox(id) {
+  mailbox = id; const box = $("messages"); box.replaceChildren();
+  const mine = emails.filter(e => e.to.includes(id) || e.cc.includes(id)).reverse();
+  if (!mine.length) box.append(el("p", { className: "empty", textContent: "Inbox zero. Suspicious." }));
+  mine.forEach((e, i) => { const b = el("button", {}, e.importance === "high" ? el("span", { className: "flag", textContent: "! " }) : "", e.subject, el("small", { textContent: `${people.get(e.who)?.name ?? e.who}, ${hhmm(minutesOf(e.at))}${e.attachments.length ? ", attachment" : ""}` })); b.onclick = () => { pick(box, b); read(e); }; box.append(b); if (!i) b.click(); });
+  if (!mine.length) $("reading").replaceChildren(el("p", { className: "empty", textContent: "Nothing to read." }));
+}
+function read(e) {
+  const names = ids => ids.map(i => people.get(i)?.name ?? i).join("; ");
+  const head = el("header", {}, el("h2", { textContent: e.subject }), el("div", { textContent: `From: ${people.get(e.who)?.name ?? e.who}` }), el("div", { textContent: `To: ${names(e.to)}` }));
+  if (e.cc.length) head.append(el("div", { textContent: `Cc: ${names(e.cc)}` }));
+  if (e.attachments.length) head.append(el("div", { className: "attach" }, ...e.attachments.map(name => { const b = el("button", { className: "btn", textContent: name }); b.onclick = () => { show("drive"); openFile(name); }; return b; })));
+  $("reading").replaceChildren(head, el("div", { className: "body", textContent: e.body }));
+}
+for (const p of [...agents, ...humans]) { const b = el("button", {}, p.name, el("small", { textContent: p.title })); b.onclick = () => { pick($("folders"), b); openMailbox(p.id); }; $("folders").append(b); }
+
+// Calendar
+(() => {
+  const shown = agents.slice(0, 12), grid = $("grid"), hours = Math.ceil((D.closes - D.opens) / 60); grid.style.gridTemplateColumns = `64px repeat(${shown.length},minmax(112px,1fr))`;
+  grid.append(el("div", { className: "head" }), ...shown.map(p => el("div", { className: "head", textContent: first(p.id) })));
+  grid.append(el("div", { className: "hours" }, ...Array.from({ length: hours }, (_, i) => el("div", { textContent: hhmm(D.opens + i * 60).replace(":00", "") }))));
+  for (const p of shown) {
+    const col = el("div", { className: "col" }); col.style.height = `${hours * 60}px`;
+    for (const e of [...blocks.filter(b => b.who === p.id), ...meetings.filter(m => m.attendees.includes(p.id))]) { const s = el("div", { className: `slot ${e.kind}`, textContent: e.subject, title: e.subject }); s.style.top = `${e.from - D.opens}px`; s.style.height = `${e.minutes - 1}px`; if (e.minutes < 20) { s.style.whiteSpace = "nowrap"; s.style.padding = "0 5px"; } col.append(s); }
+    grid.append(col);
+  }
+})();
+
+// S: drive
+const author = name => D.events.find(e => e.kind === "file" && e.name === name)?.who;
+function openFile(name) {
+  pick($("files"), [...$("files").children].find(b => b.dataset.name === name)); const f = D.files[name], out = $("file");
+  if (!f) return out.replaceChildren(el("p", { className: "empty", textContent: "That file will not open on this computer." }));
+  const font = `"${(D.fonts[people.get(author(name))?.name] ?? "Calibri").replace(/["\\]/g, "")}",Tahoma,sans-serif`;
+  if (f.kind === "xlsx") {
+    out.replaceChildren(el("div", { className: "sheet" }, el("div", { className: "name", textContent: name }), ...f.sheets.map(s => {
+      const wide = Math.max(8, ...s.rows.map(r => r.length)), table = el("table", { className: "xl" }); table.style.fontFamily = font;
+      table.append(el("tr", {}, el("th"), ...Array.from({ length: wide }, (_, i) => el("th", { textContent: String.fromCharCode(65 + i % 26) }))));
+      for (let r = 0; r < Math.max(s.rows.length + 6, 18); r++) table.append(el("tr", { className: r ? "" : "h" }, el("th", { textContent: r + 1 }), ...Array.from({ length: wide }, (_, c) => {
+        const cell = s.rows[r]?.[c], n = typeof cell?.v === "number" || /^-?\$?[\d,.]+%?$/.test(cell?.v ?? ""); return el("td", { className: n ? "n" : "", title: cell?.f ?? "", textContent: cell?.v == null ? "" : typeof cell.v === "number" ? cell.v.toLocaleString("en-US", { maximumFractionDigits: 2, useGrouping: false }) : cell.v }); })));
+      return table; })));
+  } else {
+    const page = el("div", { className: "page" }); page.style.fontFamily = font; let ul = null;
+    for (const [kind, value] of f.blocks) {
+      if (kind === "bullet") { if (!ul) page.append(ul = el("ul")); ul.append(el("li", { textContent: value })); continue; } ul = null;
+      if (kind === "table") page.append(el("table", {}, ...value.map(r => el("tr", {}, ...r.map(c => el("td", { textContent: c }))))));
+      else page.append(el({ title: "h1", h1: "h2", h2: "h3", p: "p" }[kind], { textContent: value }));
+    }
+    out.replaceChildren(page);
+  }
+}
+for (const name of Object.keys(D.files)) { const b = el("button", {}, name, el("small", { textContent: `Saved by ${people.get(author(name))?.name ?? "the office"}` })); b.dataset.name = name; b.onclick = () => openFile(name); $("files").append(b); }
+
+function show(tab) {
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("on", s.id === tab));
+  document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  $("clock").textContent = hhmm(timeAt(seconds));
+  if (tab === "floor") fit();
+  if (tab === "requests" && !$("slip").children.length && jobs.size) $("jobs").children[jobs.size - 1].click();
+  if (tab === "mail" && !$("messages").children.length) $("folders").children[0].click();
+  if (tab === "drive" && !$("file").children.length && $("files").children.length) $("files").children[0].click();
+}
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => show(b.dataset.tab));
+addEventListener("keydown", e => { if (e.code === "Space" && !e.target.closest("button,input")) { e.preventDefault(); $("play").click(); } });
+new ResizeObserver(() => $("floor").classList.contains("on") && fit()).observe(canvas.parentElement);
+
+// #tab=mail&person=gary, #tab=drive&file=..., #day=2026-10-06 or #at=12.5 (seconds into the replay), for links and screenshots
+if (ask.has("at")) seconds = clamp(+ask.get("at") || 0, 0, LENGTH);
+show(["floor", "requests", "mail", "cal", "drive"].includes(ask.get("tab")) ? ask.get("tab") : "floor");
+if (people.has(ask.get("person"))) $("folders").children[[...agents, ...humans].findIndex(p => p.id === ask.get("person"))].click();
+if (D.files[ask.get("file")]) openFile(ask.get("file"));
+if (jobs.has(ask.get("item"))) openJob(ask.get("item"));
+if (days.length > 1) {
+  $("day").hidden = false; $("day").append(...days.map(d => el("option", { value: d, textContent: new Date(`${d}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), selected: d === today })));
+  $("day").onchange = e => { location.hash = `day=${e.target.value}`; location.reload(); };
+}
+setPlaying(!ask.has("at") && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

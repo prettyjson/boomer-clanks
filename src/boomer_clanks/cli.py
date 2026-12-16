@@ -147,6 +147,7 @@ def cmd_ask(args) -> None:
     company = staff(args)
     folder = Path(args.output)
     building = Building(company, folder, echo=narrator(company), workers=args.workers)
+    building.day.brain.check_credentials()
     if not args.task and not building.busy:
         raise SystemExit('give them something to do: boomer ask "Compare these three options and recommend one"')
     if args.task:
@@ -183,6 +184,7 @@ def cmd_inbox(args) -> None:
 
     company = staff(args)
     building = Building(company, Path(args.output), workers=args.workers)
+    building.day.brain.check_credentials()
     inbox = Inbox(building, args.days)
     server = serve(inbox, args.port)
     address = f"http://127.0.0.1:{server.server_address[1]}"
@@ -213,7 +215,9 @@ def cmd_run(args) -> None:
     ledger = Ledger(folder / "ledger.jsonl", echo=narrator(company))
     meter = Meter(company)
     cabinet = Records(FolderShelf(company.knowledge) if company.knowledge else real.shelf())
-    day = Workday(company, office, ClaudeBrain(company, meter), ledger, clock, meter, args.workers, state, log=log, cabinet=cabinet)
+    brain = ClaudeBrain(company, meter)
+    brain.check_credentials()
+    day = Workday(company, office, brain, ledger, clock, meter, args.workers, state, log=log, cabinet=cabinet)
     print(f"{company.name} is open {company.opens:%H:%M} to {company.closes:%H:%M}. "
           f"Budget ${company.limits.daily_budget_usd:.2f} a day. {cabinet_report(cabinet)}\n"
           f"Send work to {company.intake.name} <{company.intake.email}>. Ctrl-C sends everyone home.")
@@ -305,7 +309,9 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     try:
         args.run(args)
-    except (FileNotFoundError, ValueError) as error:
+    except FileNotFoundError as error:
+        sys.exit(f"boomer: {f'there is no file called {error.filename}' if error.filename else error}")
+    except (OSError, ValueError) as error:
         sys.exit(f"boomer: {error}")
 
 

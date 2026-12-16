@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import anthropic
 
 from .. import prompts
@@ -15,6 +17,19 @@ FALLBACK_BETA = "server-side-fallback-2026-07-01"
 HAS_FALLBACK = ("claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-fable-5-2")
 
 
+@contextmanager
+def credentials():
+    """Credentials trouble ends the program. It will not fix itself by the next sitting."""
+    try:
+        yield
+    except TypeError as error:  # How the SDK reports that it found no credentials at all.
+        if "authentication method" not in str(error):
+            raise
+        raise SystemExit("No Claude credentials found. Run `ant auth login`, or set ANTHROPIC_API_KEY.") from error
+    except anthropic.AuthenticationError as error:
+        raise SystemExit("Claude did not accept the credentials. Run `ant auth login` again, or check ANTHROPIC_API_KEY.") from error
+
+
 class ClaudeBrain:
     def __init__(self, company: Company, meter: Meter, client=None) -> None:
         self.company = company
@@ -24,6 +39,17 @@ class ClaudeBrain:
         # Tools render first and are identical for everyone, so the whole company shares this cache entry.
         self.tools[-1]["cache_control"] = {"type": "ephemeral"}
         self._system = {a.id: prompts.system_prompt(a, company) for a in company.agents}
+
+    def check_credentials(self) -> None:
+        """Looks the models up, which is free, so nobody types out a request for an office that cannot open."""
+        for model in sorted({a.model or self.company.model for a in self.company.agents}):
+            try:
+                with credentials():
+                    self.client.models.retrieve(model)
+            except anthropic.NotFoundError as error:
+                raise SystemExit(f"This Claude account has no model called {model}. Check your company file.") from error
+            except anthropic.APIConnectionError as error:
+                raise SystemExit("Could not reach the Claude API. Check the internet connection.") from error
 
     def wants_shift(self, agent, now) -> bool:
         return False
@@ -35,23 +61,18 @@ class ClaudeBrain:
         if model.startswith(HAS_FALLBACK):
             extra = {"betas": [FALLBACK_BETA], "fallbacks": "default"}
         try:
-            response = self.client.beta.messages.create(
-                model=model,
-                max_tokens=16_000,
-                system=self._system[agent.id],
-                tools=self.tools,
-                tool_choice={"type": "auto" if use_tools else "none"},
-                messages=messages,
-                cache_control={"type": "ephemeral"},
-                output_config={"effort": agent.effort or self.company.effort},
-                **extra,
-            )
-        except TypeError as error:  # How the SDK reports that it found no credentials at all.
-            if "authentication method" not in str(error):
-                raise
-            raise SystemExit("No Claude credentials found. Set ANTHROPIC_API_KEY, or run `ant auth login`.") from error
-        except anthropic.AuthenticationError as error:
-            raise SystemExit("Claude did not accept the credentials. Check ANTHROPIC_API_KEY.") from error
+            with credentials():
+                response = self.client.beta.messages.create(
+                    model=model,
+                    max_tokens=16_000,
+                    system=self._system[agent.id],
+                    tools=self.tools,
+                    tool_choice={"type": "auto" if use_tools else "none"},
+                    messages=messages,
+                    cache_control={"type": "ephemeral"},
+                    output_config={"effort": agent.effort or self.company.effort},
+                    **extra,
+                )
         except anthropic.APIStatusError as error:
             raise ShiftFailed(f"Claude API error {error.status_code}: {error.message}") from error
         except anthropic.APIConnectionError as error:

@@ -3,192 +3,192 @@
   {
    "agents": 10,
    "shape": "org chart",
-   "wall_seconds": 0.2,
-   "answered_at": "09:15",
-   "emails": 14,
-   "deliveries": 91,
+   "wall_seconds": 0.3,
+   "answered_at": "10:30",
+   "emails": 32,
+   "deliveries": 102,
    "meetings": 2,
-   "files": 14,
-   "claude_calls": 62,
+   "files": 16,
+   "claude_calls": 75,
    "tokens": {
     "input": 0,
-    "output": 32203,
-    "cache_read": 183978,
-    "cache_write": 90082
+    "output": 39983,
+    "cache_read": 451289,
+    "cache_write": 159062
    },
-   "longest_prompt_tokens": 7781,
+   "longest_prompt_tokens": 12550,
    "cost_usd": {
-    "claude-opus-5-5": 1.1313,
-    "claude-sonnet-5-5": 0.5656,
-    "claude-haiku-5-5": 0.0292,
-    "claude-fable-5-2": 2.2257
+    "claude-opus-5-5": 1.6852,
+    "claude-sonnet-5-5": 0.8426,
+    "claude-haiku-5-5": 0.0444,
+    "claude-fable-5-2": 3.2802
    },
    "peak_calls_per_tick": 21,
    "graph_requests": {
-    "outlook": 880,
-    "sharepoint": 116
+    "outlook": 884,
+    "sharepoint": 309
    },
    "throttled_and_retried": 0,
-   "peak_requests_per_mailbox_10min": 14,
-   "most_emails_from_one_agent": 3,
+   "peak_requests_per_mailbox_10min": 20,
+   "most_emails_from_one_agent": 17,
    "busiest_tick_minutes": {
-    "32": 5.2,
-    "128": 5.2,
-    "512": 5.2
+    "32": 7.2,
+    "128": 7.2,
+    "512": 7.2
    },
-   "peak_memory_mb": 205
+   "peak_memory_mb": 251
   },
   {
    "agents": 50,
    "shape": "org chart",
-   "wall_seconds": 0.6,
-   "answered_at": "09:15",
-   "emails": 64,
-   "deliveries": 541,
+   "wall_seconds": 1.4,
+   "answered_at": "10:30",
+   "emails": 157,
+   "deliveries": 592,
    "meetings": 7,
-   "files": 64,
-   "claude_calls": 292,
+   "files": 66,
+   "claude_calls": 315,
    "tokens": {
     "input": 0,
-    "output": 151421,
-    "cache_read": 989142,
-    "cache_write": 349789
+    "output": 173119,
+    "cache_read": 2140380,
+    "cache_write": 503780
    },
-   "longest_prompt_tokens": 9905,
+   "longest_prompt_tokens": 16348,
    "cost_usd": {
-    "claude-opus-5-5": 4.9752,
-    "claude-sonnet-5-5": 2.4876,
-    "claude-haiku-5-5": 0.1293,
-    "claude-fable-5-2": 9.7526
+    "claude-opus-5-5": 6.4094,
+    "claude-sonnet-5-5": 3.2047,
+    "claude-haiku-5-5": 0.1709,
+    "claude-fable-5-2": 12.3906
    },
-   "peak_calls_per_tick": 128,
+   "peak_calls_per_tick": 130,
    "graph_requests": {
-    "outlook": 4520,
-    "sharepoint": 551
+    "outlook": 4489,
+    "sharepoint": 1309
    },
    "throttled_and_retried": 0,
-   "peak_requests_per_mailbox_10min": 21,
-   "most_emails_from_one_agent": 3,
+   "peak_requests_per_mailbox_10min": 24,
+   "most_emails_from_one_agent": 17,
    "busiest_tick_minutes": {
-    "32": 5.2,
-    "128": 5.2,
-    "512": 5.2
+    "32": 12.2,
+    "128": 12.2,
+    "512": 12.2
    },
-   "peak_memory_mb": 491
+   "peak_memory_mb": 334
   },
   {
    "agents": 100,
    "shape": "org chart",
-   "wall_seconds": 1.2,
-   "answered_at": "10:30",
-   "emails": 130,
-   "deliveries": 1085,
+   "wall_seconds": 2.7,
+   "answered_at": "11:00",
+   "emails": 315,
+   "deliveries": 1186,
    "meetings": 15,
-   "files": 130,
-   "claude_calls": 590,
+   "files": 132,
+   "claude_calls": 629,
    "tokens": {
     "input": 0,
-    "output": 306086,
-    "cache_read": 2018293,
-    "cache_write": 686536
+    "output": 345732,
+    "cache_read": 4309019,
+    "cache_write": 953970
    },
-   "longest_prompt_tokens": 10447,
+   "longest_prompt_tokens": 16380,
    "cost_usd": {
-    "claude-opus-5-5": 9.9581,
-    "claude-sonnet-5-5": 4.979,
-    "claude-haiku-5-5": 0.259,
-    "claude-fable-5-2": 19.5125
+    "claude-opus-5-5": 12.5463,
+    "claude-sonnet-5-5": 6.2731,
+    "claude-haiku-5-5": 0.3352,
+    "claude-fable-5-2": 24.2308
    },
-   "peak_calls_per_tick": 153,
+   "peak_calls_per_tick": 165,
    "graph_requests": {
-    "outlook": 9056,
-    "sharepoint": 1121
+    "outlook": 8982,
+    "sharepoint": 2589
    },
    "throttled_and_retried": 0,
-   "peak_requests_per_mailbox_10min": 21,
-   "most_emails_from_one_agent": 3,
+   "peak_requests_per_mailbox_10min": 24,
+   "most_emails_from_one_agent": 17,
    "busiest_tick_minutes": {
-    "32": 5.2,
-    "128": 5.2,
-    "512": 5.2
+    "32": 12.2,
+    "128": 12.2,
+    "512": 12.2
    },
-   "peak_memory_mb": 611
+   "peak_memory_mb": 469
   },
   {
    "agents": 300,
    "shape": "org chart",
-   "wall_seconds": 3.2,
-   "answered_at": "10:30",
-   "emails": 386,
-   "deliveries": 3253,
+   "wall_seconds": 9.0,
+   "answered_at": "11:00",
+   "emails": 943,
+   "deliveries": 3567,
    "meetings": 43,
-   "files": 386,
-   "claude_calls": 1754,
+   "files": 388,
+   "claude_calls": 1851,
    "tokens": {
     "input": 0,
-    "output": 910628,
-    "cache_read": 6086171,
-    "cache_write": 1994880
+    "output": 1021970,
+    "cache_read": 12864592,
+    "cache_write": 2692428
    },
-   "longest_prompt_tokens": 10503,
+   "longest_prompt_tokens": 16429,
    "cost_usd": {
-    "claude-opus-5-5": 29.4042,
-    "claude-sonnet-5-5": 14.7021,
-    "claude-haiku-5-5": 0.7655,
-    "claude-fable-5-2": 57.5912
+    "claude-opus-5-5": 36.4745,
+    "claude-sonnet-5-5": 18.2372,
+    "claude-haiku-5-5": 0.9762,
+    "claude-fable-5-2": 70.376
    },
-   "peak_calls_per_tick": 737,
+   "peak_calls_per_tick": 741,
    "graph_requests": {
-    "outlook": 27176,
-    "sharepoint": 3329
+    "outlook": 26944,
+    "sharepoint": 7631
    },
    "throttled_and_retried": 0,
-   "peak_requests_per_mailbox_10min": 21,
-   "most_emails_from_one_agent": 3,
+   "peak_requests_per_mailbox_10min": 24,
+   "most_emails_from_one_agent": 17,
    "busiest_tick_minutes": {
-    "32": 13.3,
-    "128": 5.2,
-    "512": 5.2
+    "32": 24.3,
+    "128": 12.2,
+    "512": 12.2
    },
-   "peak_memory_mb": 975
+   "peak_memory_mb": 1239
   },
   {
    "agents": 1000,
    "shape": "org chart",
-   "wall_seconds": 11.3,
-   "answered_at": "11:15",
-   "emails": 1286,
-   "deliveries": 10981,
+   "wall_seconds": 70.4,
+   "answered_at": "11:45",
+   "emails": 3143,
+   "deliveries": 11982,
    "meetings": 143,
-   "files": 1286,
-   "claude_calls": 5888,
+   "files": 1288,
+   "claude_calls": 6213,
    "tokens": {
     "input": 0,
-    "output": 3055106,
-    "cache_read": 20448448,
-    "cache_write": 6658275
+    "output": 3426625,
+    "cache_read": 43241994,
+    "cache_write": 8887987
    },
-   "longest_prompt_tokens": 10527,
+   "longest_prompt_tokens": 16452,
    "cost_usd": {
-    "claude-opus-5-5": 98.4832,
-    "claude-sonnet-5-5": 49.2416,
-    "claude-haiku-5-5": 2.5643,
-    "claude-fable-5-2": 192.8767
+    "claude-opus-5-5": 121.6208,
+    "claude-sonnet-5-5": 60.8104,
+    "claude-haiku-5-5": 3.2567,
+    "claude-fable-5-2": 234.5933
    },
-   "peak_calls_per_tick": 1946,
+   "peak_calls_per_tick": 2020,
    "graph_requests": {
-    "outlook": 90764,
-    "sharepoint": 11201
+    "outlook": 89912,
+    "sharepoint": 25402
    },
    "throttled_and_retried": 0,
-   "peak_requests_per_mailbox_10min": 21,
-   "most_emails_from_one_agent": 3,
+   "peak_requests_per_mailbox_10min": 24,
+   "most_emails_from_one_agent": 17,
    "busiest_tick_minutes": {
-    "32": 38.5,
-    "128": 10.0,
-    "512": 5.2
+    "32": 45.5,
+    "128": 12.2,
+    "512": 12.2
    },
-   "peak_memory_mb": 2256
+   "peak_memory_mb": 2572
   },
   {
    "agents": 10,
@@ -198,25 +198,25 @@
    "emails": 10,
    "deliveries": 110,
    "meetings": 0,
-   "files": 0,
+   "files": 1,
    "claude_calls": 30,
    "tokens": {
     "input": 0,
     "output": 13590,
-    "cache_read": 82333,
-    "cache_write": 58031
+    "cache_read": 166109,
+    "cache_write": 72089
    },
-   "longest_prompt_tokens": 6349,
+   "longest_prompt_tokens": 9780,
    "cost_usd": {
-    "claude-opus-5-5": 0.5784,
-    "claude-sonnet-5-5": 0.2892,
-    "claude-haiku-5-5": 0.0149,
-    "claude-fable-5-2": 1.1404
+    "claude-opus-5-5": 0.6655,
+    "claude-sonnet-5-5": 0.3327,
+    "claude-haiku-5-5": 0.0175,
+    "claude-fable-5-2": 1.2977
    },
    "peak_calls_per_tick": 20,
    "graph_requests": {
-    "outlook": 829,
-    "sharepoint": 20
+    "outlook": 838,
+    "sharepoint": 21
    },
    "throttled_and_retried": 0,
    "peak_requests_per_mailbox_10min": 11,
@@ -226,7 +226,7 @@
     "128": 1.2,
     "512": 1.2
    },
-   "peak_memory_mb": 2256
+   "peak_memory_mb": 2572
   },
   {
    "agents": 25,
@@ -236,25 +236,25 @@
    "emails": 25,
    "deliveries": 650,
    "meetings": 0,
-   "files": 0,
+   "files": 1,
    "claude_calls": 75,
    "tokens": {
     "input": 0,
     "output": 33975,
-    "cache_read": 215159,
-    "cache_write": 300851
+    "cache_read": 432984,
+    "cache_write": 327737
    },
-   "longest_prompt_tokens": 12767,
+   "longest_prompt_tokens": 16224,
    "cost_usd": {
-    "claude-opus-5-5": 2.2268,
-    "claude-sonnet-5-5": 1.1134,
-    "claude-haiku-5-5": 0.0567,
-    "claude-fable-5-2": 4.4105
+    "claude-opus-5-5": 2.4048,
+    "claude-sonnet-5-5": 1.2024,
+    "claude-haiku-5-5": 0.0623,
+    "claude-fable-5-2": 4.723
    },
    "peak_calls_per_tick": 50,
    "graph_requests": {
-    "outlook": 2456,
-    "sharepoint": 50
+    "outlook": 2465,
+    "sharepoint": 51
    },
    "throttled_and_retried": 0,
    "peak_requests_per_mailbox_10min": 26,
@@ -264,7 +264,7 @@
     "128": 1.2,
     "512": 1.2
    },
-   "peak_memory_mb": 2256
+   "peak_memory_mb": 2572
   },
   {
    "agents": 50,
@@ -274,25 +274,25 @@
    "emails": 50,
    "deliveries": 2550,
    "meetings": 0,
-   "files": 0,
+   "files": 1,
    "claude_calls": 150,
    "tokens": {
     "input": 0,
     "output": 67950,
-    "cache_read": 440857,
-    "cache_write": 1356071
+    "cache_read": 881968,
+    "cache_write": 1406470
    },
-   "longest_prompt_tokens": 27744,
+   "longest_prompt_tokens": 31257,
    "cost_usd": {
-    "claude-opus-5-5": 8.2275,
-    "claude-sonnet-5-5": 4.1138,
-    "claude-haiku-5-5": 0.2079,
-    "claude-fable-5-2": 16.3669
+    "claude-opus-5-5": 8.5677,
+    "claude-sonnet-5-5": 4.2839,
+    "claude-haiku-5-5": 0.2186,
+    "claude-fable-5-2": 16.9591
    },
    "peak_calls_per_tick": 100,
    "graph_requests": {
-    "outlook": 6164,
-    "sharepoint": 100
+    "outlook": 6182,
+    "sharepoint": 101
    },
    "throttled_and_retried": 0,
    "peak_requests_per_mailbox_10min": 51,
@@ -302,35 +302,35 @@
     "128": 1.2,
     "512": 1.2
    },
-   "peak_memory_mb": 2256
+   "peak_memory_mb": 2572
   },
   {
    "agents": 100,
    "shape": "reply-all",
-   "wall_seconds": 1.3,
+   "wall_seconds": 1.5,
    "answered_at": "08:15",
    "emails": 100,
    "deliveries": 10100,
    "meetings": 0,
-   "files": 0,
+   "files": 1,
    "claude_calls": 300,
    "tokens": {
     "input": 0,
     "output": 135901,
-    "cache_read": 908315,
-    "cache_write": 7352538
+    "cache_read": 1796072,
+    "cache_write": 7458169
    },
-   "longest_prompt_tokens": 73771,
+   "longest_prompt_tokens": 77393,
    "cost_usd": {
-    "claude-opus-5-5": 39.6624,
-    "claude-sonnet-5-5": 19.8312,
-    "claude-haiku-5-5": 0.9961,
-    "claude-fable-5-2": 79.1431
+    "claude-opus-5-5": 40.3681,
+    "claude-sonnet-5-5": 20.184,
+    "claude-haiku-5-5": 1.0182,
+    "claude-fable-5-2": 80.3769
    },
    "peak_calls_per_tick": 200,
    "graph_requests": {
-    "outlook": 17430,
-    "sharepoint": 200
+    "outlook": 17463,
+    "sharepoint": 201
    },
    "throttled_and_retried": 0,
    "peak_requests_per_mailbox_10min": 102,
@@ -340,34 +340,34 @@
     "128": 1.2,
     "512": 1.2
    },
-   "peak_memory_mb": 2256
+   "peak_memory_mb": 2572
   },
   {
    "agents": 200,
    "shape": "reply-all",
-   "wall_seconds": 9.2,
+   "wall_seconds": 10.0,
    "answered_at": "08:15",
    "emails": 200,
    "deliveries": 40200,
    "meetings": 0,
-   "files": 0,
+   "files": 1,
    "claude_calls": 600,
    "tokens": {
     "input": 0,
     "output": 271901,
-    "cache_read": 1913312,
-    "cache_write": 47307228
+    "cache_read": 3694399,
+    "cache_write": 47555160
    },
-   "longest_prompt_tokens": 235894,
+   "longest_prompt_tokens": 239729,
    "cost_usd": {
-    "claude-opus-5-5": 242.3568,
-    "claude-sonnet-5-5": 121.1784,
-    "claude-fable-5-2": 484.331
+    "claude-opus-5-5": 243.9527,
+    "claude-sonnet-5-5": 121.9763,
+    "claude-fable-5-2": 487.1665
    },
    "peak_calls_per_tick": 400,
    "graph_requests": {
-    "outlook": 55268,
-    "sharepoint": 400
+    "outlook": 55325,
+    "sharepoint": 401
    },
    "throttled_and_retried": 0,
    "peak_requests_per_mailbox_10min": 204,
@@ -377,199 +377,199 @@
     "128": 2.3,
     "512": 1.2
    },
-   "peak_memory_mb": 2799
+   "peak_memory_mb": 2735
   }
  ],
  "org_chart_at_reply_all_sizes": [
   {
    "agents": 10,
    "shape": "org chart",
-   "wall_seconds": 0.1,
-   "answered_at": "09:15",
-   "emails": 14,
-   "deliveries": 91,
+   "wall_seconds": 0.4,
+   "answered_at": "10:30",
+   "emails": 32,
+   "deliveries": 102,
    "meetings": 2,
-   "files": 14,
-   "claude_calls": 62,
+   "files": 16,
+   "claude_calls": 75,
    "tokens": {
     "input": 0,
-    "output": 32203,
-    "cache_read": 183983,
-    "cache_write": 90084
+    "output": 39983,
+    "cache_read": 451289,
+    "cache_write": 159062
    },
-   "longest_prompt_tokens": 7781,
+   "longest_prompt_tokens": 12550,
    "cost_usd": {
-    "claude-opus-5-5": 1.1313,
-    "claude-sonnet-5-5": 0.5656,
-    "claude-haiku-5-5": 0.0292,
-    "claude-fable-5-2": 2.2258
+    "claude-opus-5-5": 1.6852,
+    "claude-sonnet-5-5": 0.8426,
+    "claude-haiku-5-5": 0.0444,
+    "claude-fable-5-2": 3.2802
    },
    "peak_calls_per_tick": 21,
    "graph_requests": {
-    "outlook": 880,
-    "sharepoint": 116
+    "outlook": 884,
+    "sharepoint": 309
    },
    "throttled_and_retried": 0,
-   "peak_requests_per_mailbox_10min": 14,
-   "most_emails_from_one_agent": 3,
+   "peak_requests_per_mailbox_10min": 20,
+   "most_emails_from_one_agent": 17,
    "busiest_tick_minutes": {
-    "32": 5.2,
-    "128": 5.2,
-    "512": 5.2
+    "32": 7.2,
+    "128": 7.2,
+    "512": 7.2
    },
-   "peak_memory_mb": 2256
+   "peak_memory_mb": 2572
   },
   {
    "agents": 25,
    "shape": "org chart",
-   "wall_seconds": 0.3,
-   "answered_at": "09:15",
-   "emails": 33,
-   "deliveries": 215,
+   "wall_seconds": 0.8,
+   "answered_at": "10:30",
+   "emails": 79,
+   "deliveries": 241,
    "meetings": 4,
-   "files": 33,
-   "claude_calls": 143,
+   "files": 35,
+   "claude_calls": 160,
    "tokens": {
     "input": 0,
-    "output": 74616,
-    "cache_read": 475395,
-    "cache_write": 174906
+    "output": 87655,
+    "cache_read": 1064494,
+    "cache_write": 270885
    },
-   "longest_prompt_tokens": 9595,
+   "longest_prompt_tokens": 16337,
    "cost_usd": {
-    "claude-opus-5-5": 2.4619,
-    "claude-sonnet-5-5": 1.231,
-    "claude-haiku-5-5": 0.0639,
-    "claude-fable-5-2": 4.8288
+    "claude-opus-5-5": 3.3204,
+    "claude-sonnet-5-5": 1.6602,
+    "claude-haiku-5-5": 0.0883,
+    "claude-fable-5-2": 6.4279
    },
-   "peak_calls_per_tick": 53,
+   "peak_calls_per_tick": 55,
    "graph_requests": {
-    "outlook": 2194,
-    "sharepoint": 263
+    "outlook": 2181,
+    "sharepoint": 668
    },
    "throttled_and_retried": 0,
-   "peak_requests_per_mailbox_10min": 21,
-   "most_emails_from_one_agent": 3,
+   "peak_requests_per_mailbox_10min": 24,
+   "most_emails_from_one_agent": 17,
    "busiest_tick_minutes": {
-    "32": 5.2,
-    "128": 5.2,
-    "512": 5.2
+    "32": 12.2,
+    "128": 12.2,
+    "512": 12.2
    },
-   "peak_memory_mb": 2256
+   "peak_memory_mb": 2572
   },
   {
    "agents": 50,
    "shape": "org chart",
-   "wall_seconds": 0.6,
-   "answered_at": "09:15",
-   "emails": 64,
-   "deliveries": 541,
+   "wall_seconds": 1.4,
+   "answered_at": "10:30",
+   "emails": 157,
+   "deliveries": 592,
    "meetings": 7,
-   "files": 64,
-   "claude_calls": 292,
+   "files": 66,
+   "claude_calls": 315,
    "tokens": {
     "input": 0,
-    "output": 151421,
-    "cache_read": 989142,
-    "cache_write": 349789
+    "output": 173119,
+    "cache_read": 2140380,
+    "cache_write": 503780
    },
-   "longest_prompt_tokens": 9905,
+   "longest_prompt_tokens": 16348,
    "cost_usd": {
-    "claude-opus-5-5": 4.9752,
-    "claude-sonnet-5-5": 2.4876,
-    "claude-haiku-5-5": 0.1293,
-    "claude-fable-5-2": 9.7526
+    "claude-opus-5-5": 6.4094,
+    "claude-sonnet-5-5": 3.2047,
+    "claude-haiku-5-5": 0.1709,
+    "claude-fable-5-2": 12.3906
    },
-   "peak_calls_per_tick": 128,
+   "peak_calls_per_tick": 130,
    "graph_requests": {
-    "outlook": 4520,
-    "sharepoint": 551
+    "outlook": 4489,
+    "sharepoint": 1309
    },
    "throttled_and_retried": 0,
-   "peak_requests_per_mailbox_10min": 21,
-   "most_emails_from_one_agent": 3,
+   "peak_requests_per_mailbox_10min": 24,
+   "most_emails_from_one_agent": 17,
    "busiest_tick_minutes": {
-    "32": 5.2,
-    "128": 5.2,
-    "512": 5.2
+    "32": 12.2,
+    "128": 12.2,
+    "512": 12.2
    },
-   "peak_memory_mb": 2256
+   "peak_memory_mb": 2572
   },
   {
    "agents": 100,
    "shape": "org chart",
-   "wall_seconds": 1.1,
-   "answered_at": "10:30",
-   "emails": 130,
-   "deliveries": 1085,
+   "wall_seconds": 2.7,
+   "answered_at": "11:00",
+   "emails": 315,
+   "deliveries": 1186,
    "meetings": 15,
-   "files": 130,
-   "claude_calls": 590,
+   "files": 132,
+   "claude_calls": 629,
    "tokens": {
     "input": 0,
-    "output": 306086,
-    "cache_read": 2018295,
-    "cache_write": 686537
+    "output": 345732,
+    "cache_read": 4309019,
+    "cache_write": 953970
    },
-   "longest_prompt_tokens": 10447,
+   "longest_prompt_tokens": 16380,
    "cost_usd": {
-    "claude-opus-5-5": 9.9581,
-    "claude-sonnet-5-5": 4.979,
-    "claude-haiku-5-5": 0.259,
-    "claude-fable-5-2": 19.5125
+    "claude-opus-5-5": 12.5463,
+    "claude-sonnet-5-5": 6.2731,
+    "claude-haiku-5-5": 0.3352,
+    "claude-fable-5-2": 24.2308
    },
-   "peak_calls_per_tick": 153,
+   "peak_calls_per_tick": 165,
    "graph_requests": {
-    "outlook": 9056,
-    "sharepoint": 1121
+    "outlook": 8982,
+    "sharepoint": 2589
    },
    "throttled_and_retried": 0,
-   "peak_requests_per_mailbox_10min": 21,
-   "most_emails_from_one_agent": 3,
+   "peak_requests_per_mailbox_10min": 24,
+   "most_emails_from_one_agent": 17,
    "busiest_tick_minutes": {
-    "32": 5.2,
-    "128": 5.2,
-    "512": 5.2
+    "32": 12.2,
+    "128": 12.2,
+    "512": 12.2
    },
-   "peak_memory_mb": 2256
+   "peak_memory_mb": 2572
   },
   {
    "agents": 200,
    "shape": "org chart",
-   "wall_seconds": 2.3,
-   "answered_at": "10:30",
-   "emails": 258,
-   "deliveries": 2179,
+   "wall_seconds": 5.9,
+   "answered_at": "11:00",
+   "emails": 629,
+   "deliveries": 2380,
    "meetings": 29,
-   "files": 258,
-   "claude_calls": 1174,
+   "files": 260,
+   "claude_calls": 1241,
    "tokens": {
     "input": 0,
-    "output": 609219,
-    "cache_read": 4056720,
-    "cache_write": 1343187
+    "output": 684301,
+    "cache_read": 8592236,
+    "cache_write": 1825009
    },
-   "longest_prompt_tokens": 10498,
+   "longest_prompt_tokens": 16427,
    "cost_usd": {
-    "claude-opus-5-5": 19.7117,
-    "claude-sonnet-5-5": 9.8558,
-    "claude-haiku-5-5": 0.5131,
-    "claude-fable-5-2": 38.612
+    "claude-opus-5-5": 24.5295,
+    "claude-sonnet-5-5": 12.2648,
+    "claude-haiku-5-5": 0.6562,
+    "claude-fable-5-2": 47.3406
    },
-   "peak_calls_per_tick": 445,
+   "peak_calls_per_tick": 453,
    "graph_requests": {
-    "outlook": 18131,
-    "sharepoint": 2231
+    "outlook": 17968,
+    "sharepoint": 5113
    },
    "throttled_and_retried": 0,
-   "peak_requests_per_mailbox_10min": 21,
-   "most_emails_from_one_agent": 3,
+   "peak_requests_per_mailbox_10min": 24,
+   "most_emails_from_one_agent": 17,
    "busiest_tick_minutes": {
-    "32": 8.3,
-    "128": 5.2,
-    "512": 5.2
+    "32": 12.2,
+    "128": 12.2,
+    "512": 12.2
    },
-   "peak_memory_mb": 2799
+   "peak_memory_mb": 2735
   }
  ]
 }

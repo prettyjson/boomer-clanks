@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from .config import Company
 from .office import OfficeError
 from .office.graph import GraphError, GraphOffice
+from .records import FolderShelf, Records
 
 
 def examine(company: Company, canary: str, office: GraphOffice | None = None) -> bool:
@@ -33,6 +34,14 @@ def examine(company: Company, canary: str, office: GraphOffice | None = None) ->
         report(True, f"S: drive ({len(office.list_files())} files)")
     except OfficeError as error:
         report(False, f"S: drive: {error}")
+    try:
+        cabinet = Records(FolderShelf(company.knowledge) if company.knowledge else office.shelf())
+        report(True, f"Filing cabinet ({len(cabinet.names())} files)")
+        for name, why in sorted(cabinet.unreadable.items()):
+            print(f"        cannot read {name}: {why}")
+    except OfficeError as error:
+        report(False, f"Filing cabinet: {error}")
+    report(company.is_agent(company.intake), f"Requests go to {company.intake.name} <{company.intake.email}>")
     for what, look in (("mailbox", lambda: office.unread(canary)),
                        ("calendar", lambda: office.events(canary, now, now + timedelta(days=1)))):
         try:

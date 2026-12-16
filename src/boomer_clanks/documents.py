@@ -217,6 +217,30 @@ def read_workbook(content: bytes) -> dict[str, list[list[tuple[Cell, str | None]
     return {s.title: [[read(s, c) for c in row] for row in s.iter_rows()] for s in book.worksheets}
 
 
+def shown_workbook(content: bytes, limit: int = 250) -> dict[str, list[list[tuple[str, str | None]]]]:
+    """Each cell as (what Excel would display, formula), for the first rows of every sheet."""
+    book = load_workbook(io.BytesIO(content))
+
+    def display(value: Cell, style: str) -> Cell:
+        if isinstance(value, datetime | date):
+            return f"{value:%Y-%m-%d}"
+        if isinstance(value, int | float) and not isinstance(value, bool) and style != "General":
+            digits = len(match[1]) if (match := re.search(r"\.(0+)", style)) else 0
+            if style.endswith("%"):
+                return f"{value:.{digits}%}"
+            return f"{'$' if '$' in style else ''}{value:{',' if ',' in style else ''}.{digits}f}"
+        return value
+
+    shown = {}
+    for title, rows in read_workbook(content).items():
+        sheet = book[title]
+        shown[title] = [[(display(v, sheet.cell(r, c).number_format), f) for c, (v, f) in enumerate(row, start=1)]
+                        for r, row in enumerate(rows[:limit], start=1)]
+        if len(rows) > limit:
+            shown[title].append([(f"({len(rows) - limit:,} more rows in the file)", None)])
+    return shown
+
+
 def workbook_text(content: bytes) -> str:
     return "\n".join(f"[Sheet: {title}]\n{rows_text(rows)}" for title, rows in read_workbook(content).items())
 

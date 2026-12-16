@@ -38,7 +38,7 @@ main { flex:1; min-height:0; display:flex; gap:6px; padding:6px; }
 .mail header { padding:8px 14px; border-bottom:1px solid #cfcbbf; display:flex; justify-content:space-between; gap:12px; }
 .mail header span:last-child { color:var(--soft); white-space:nowrap; }
 .mail .body { padding:12px 14px; white-space:pre-wrap; overflow-wrap:anywhere; }
-.mail .files { padding:0 14px 14px; display:flex; gap:8px; flex-wrap:wrap; }
+.mail .files { padding:12px 14px 0; display:flex; gap:8px; flex-wrap:wrap; }
 #trail { max-width:74ch; margin:22px 0 0; border-collapse:collapse; width:100%; background:#e9c98f; border:1px solid #b08d4f; }
 #trail caption { text-align:left; font-weight:700; padding:0 0 6px; }
 #trail td { border:1px solid #b08d4f; padding:6px 10px; vertical-align:top; overflow-wrap:anywhere; }
@@ -48,7 +48,7 @@ main { flex:1; min-height:0; display:flex; gap:6px; padding:6px; }
 form { max-width:74ch; display:flex; flex-direction:column; gap:10px; }
 form label { font-weight:700; } form small { color:var(--soft); }
 form input[type=text],form textarea { width:100%; padding:8px 10px; } form textarea { min-height:170px; resize:vertical; }
-#reply { padding:10px 22px 14px; border-top:1px solid #cfcbbf; } #reply textarea { min-height:64px; }
+#reply { max-width:none; padding:10px 22px 14px; } #reply textarea { max-width:74ch; min-height:64px; }
 .line { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
 #status { padding:5px 10px; display:flex; gap:18px; justify-content:space-between; align-items:center; }
 #status span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #money { font-variant-numeric:tabular-nums; }
@@ -126,8 +126,8 @@ function draw(force) {
   if (!request) return $("read").replaceChildren(el("h1", { textContent: state.waiting[0]?.subject ?? "Sent" }), el("p", { className: "sub", textContent: `It is in ${front}'s inbox. ${front} opens email after about ten minutes of office time.` }));
   const place = $("read").scrollTop;
   $("read").replaceChildren(el("h1", { textContent: request.title }), el("p", { className: "sub", textContent: `${request.id}. ${request.status}.` }),
-    ...request.mail.map(m => el("article", { className: `mail${m.mine ? " mine" : ""}` }, el("header", {}, el("b", { textContent: m.from }), el("span", { textContent: m.at })), el("div", { className: "body", textContent: m.body }),
-      ...(m.files.length ? [el("div", { className: "files" }, ...m.files.map(name => m.mine ? el("span", { textContent: `Attached: ${name}` }) : el("button", { className: "btn", textContent: `Download ${name}`, onclick: () => download(m.id, name).catch(fail) })))] : []))),
+    ...request.mail.toReversed().map(m => el("article", { className: `mail${m.mine ? " mine" : ""}` }, el("header", {}, el("b", { textContent: m.from }), el("span", { textContent: m.at })), 
+      ...(m.files.length ? [el("div", { className: "files" }, ...m.files.map(name => m.mine ? el("span", { textContent: `Attached: ${name}` }) : el("button", { className: "btn", textContent: `Download ${name}`, onclick: () => download(m.id, name).catch(fail) })))] : []), el("div", { className: "body", textContent: m.body }))),
     ...(request.trail.length ? [el("table", { id: "trail" }, el("caption", { textContent: "Inter-office routing slip" }), el("tbody", {}, ...request.trail.map(t => el("tr", {}, el("td", { textContent: t.at }), el("td", {}, ...(t.kind ? [el("span", { className: `stamp ${t.kind}`, textContent: t.kind })] : []), t.text)))))] : []));
   $("read").scrollTop = place;
 }

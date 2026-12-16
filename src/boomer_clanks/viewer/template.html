@@ -58,6 +58,15 @@ canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
 .empty { padding:16px; color:#55534c; }
 .attach { margin-top:6px; display:flex; gap:6px; flex-wrap:wrap; }
 
+#jobs { width:250px; } #slip { flex:1; min-width:0; overflow:auto; background:#8f9aa0; padding:18px; }
+.envelope { background:#e3bf7f; border:1px solid #a5803f; box-shadow:3px 3px 0 rgba(0,0,0,.35); padding:18px 22px 24px; max-width:1000px; margin:0 auto; }
+.envelope h2 { margin:0; font-size:22px; letter-spacing:.04em; } .envelope > p { margin:2px 0 14px; }
+.envelope table { width:100%; border-collapse:collapse; } .envelope th { text-align:left; font-weight:700; border-bottom:2px solid #5d4720; padding:4px 8px; }
+.envelope td { border-bottom:1px solid #a5803f; padding:8px; vertical-align:top; } .envelope td:nth-child(-n+4) { white-space:nowrap; }
+.envelope .stamp { display:inline-block; border:2px solid; padding:0 7px; margin-right:8px; font-weight:700; text-transform:uppercase; transform:rotate(-3deg); color:#5d4720; }
+.envelope .returned,.envelope .stalled { color:#a3211a; } .envelope .approved,.envelope .delivered { color:#175c31; }
+.envelope .hand { margin:6px 0 0; font-style:italic; max-width:62ch; } .envelope details { margin-top:6px; color:#4a3a1b; } .envelope ul { margin:4px 0 0; padding-left:18px; } .envelope summary { cursor:pointer; }
+
 #cal .in { flex:1; overflow:auto; }
 #grid { position:relative; display:grid; min-width:100%; }
 #grid .head { position:sticky; top:0; z-index:2; background:var(--face); border-bottom:1px solid var(--shade); border-right:1px solid #c5c1b6; padding:6px; font-weight:700; text-align:center; }
@@ -81,8 +90,8 @@ canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
 
 @media (max-width:820px) {
   body { overflow:auto; height:auto; min-height:100%; } #window { margin:4px; min-height:calc(100dvh - 60px); }
-  #stage,#mail,#drive { flex-direction:column; } #stage > .in { min-height:340px; flex:none; } #side,#folders,#messages,#files { width:auto; }
-  #folders,#messages,#files { max-height:190px; } #reading,#file { min-height:320px; } #file .page { padding:28px 22px; }
+  #stage,#mail,#drive,#requests { flex-direction:column; } #stage > .in { min-height:340px; flex:none; } #side,#folders,#messages,#files,#jobs { width:auto; }
+  #folders,#messages,#files,#jobs { max-height:190px; } #reading,#file,#slip { min-height:320px; } #file .page { padding:28px 22px; }
   #titlebar .note { display:none; }
 }
 </style>
@@ -106,6 +115,9 @@ canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
         <button class="btn" id="speed" aria-label="Playback speed">1x</button>
       </div>
     </section>
+    <section class="tab" id="requests" aria-label="Requests">
+      <div class="in list" id="jobs"></div><div class="in" id="slip"></div>
+    </section>
     <section class="tab" id="mail" aria-label="Mail">
       <div class="in list" id="folders"></div><div class="in list" id="messages"></div><div class="in" id="reading"></div>
     </section>
@@ -115,15 +127,22 @@ canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
 </div>
 <nav id="taskbar" class="out" role="tablist">
   <button class="btn" role="tab" data-tab="floor">The floor</button>
+  <button class="btn" role="tab" data-tab="requests">Requests</button>
   <button class="btn" role="tab" data-tab="mail">Mail</button>
   <button class="btn" role="tab" data-tab="cal">Calendar</button>
   <button class="btn" role="tab" data-tab="drive">S: drive</button>
+  <select class="btn" id="day" aria-label="Day" hidden></select>
   <span class="in clock" id="clock"></span>
 </nav>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 "use strict";
 const D = JSON.parse(document.getElementById("data").textContent);
+const ask = new URLSearchParams(location.hash.slice(1));
+// The floor, the mail and the calendar show one day at a time. Requests can run for longer.
+const everything = D.events, days = [...new Set(everything.map(e => e.at.slice(0, 10)))].sort();
+const today = days.includes(ask.get("day")) ? ask.get("day") : days.at(-1);
+D.events = everything.filter(e => e.at.slice(0, 10) === today);
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const people = new Map(D.people.map(p => [p.id, p]));
@@ -270,8 +289,8 @@ function draw(t, seconds) {
       tag(first(p.id) + (p.human ? " (human)" : ""), ...iso(x + 1.62, y + 1.5, .02), p.human ? "#ffe3bd" : undefined, undefined, true);
       if (s.block) { const name = s.block.subject; tag(name.length > 34 ? name.slice(0, 32) + "..." : name, ...iso(x + 1, y + 1, 1.5), "#fff3a8"); }
     }
-    const y = rows * DY + 1.3;
-    tag(t >= 975 ? "LOW TONER" : "Copier", ...iso(6.3, y + .8, -.3), t >= 975 ? "#ffd0cb" : undefined); tag("Fridge (see Barb's email)", ...iso(8.4, y + .8, -.3));
+    const y = rows * DY + 1.3, low = emails.some(e => e.show <= t && /low on toner/i.test(e.body));
+    tag(low ? "LOW TONER" : "Copier", ...iso(6.3, y + .8, -.3), low ? "#ffd0cb" : undefined); tag("Fridge (see Barb's email)", ...iso(8.4, y + .8, -.3));
     const here = meetings.find(m => t >= m.from && t < m.to);
     tag(here ? here.subject.slice(0, 44) : "Conference Room B", ...iso(room.x + room.w / 2, room.y, 1.95), here ? "#12306b" : "#fffdf4", here ? "#fff" : "#111", true);
   }
@@ -334,6 +353,40 @@ $("play").onclick = () => { if (seconds >= LENGTH) seconds = 0; setPlaying(!play
 $("speed").onclick = () => { rate = rate === 4 ? 1 : rate * 2; $("speed").textContent = `${rate}x`; };
 $("scrub").oninput = e => { setPlaying(false); seconds = e.target.value / 1000 * LENGTH; render(); };
 
+// Requests: the inter-office envelope, with everybody who has had it
+const jobs = new Map();
+for (const e of everything) {
+  if (e.kind === "request") jobs.set(e.item, { ...e, hops: [], state: "Open" });
+  const job = jobs.get((e.item ?? "").split("-").slice(0, 2).join("-")); if (!job) continue;
+  job.hops.push(e);
+  if (e.kind === "deliver") job.state = "Delivered"; else if (e.kind === "stuck") job.state = "Stalled"; else if (e.kind === "ask") job.state = "Waiting for an answer"; else if (e.kind === "close" && e.item === job.item && job.state !== "Delivered") job.state = "Closed";
+}
+const full = id => people.get(id)?.name ?? id ?? "";
+function openJob(id) {
+  const job = jobs.get(id), started = new Map(), table = el("tbody"), opened = new Set();
+  for (const e of job.hops) {
+    const stamp = { review: e.approved ? "approved" : "returned", deliver: "delivered", stuck: "stalled", ask: "question" }[e.kind];
+    const [text, notes] = {
+      request: () => [`asked for "${e.title}"`], assign: () => [`handed down "${e.title}"`],
+      submit: () => ["sent it up to be checked"], review: () => [e.approved ? "checked it" : "sent it back", e.notes], ask: () => ["asked a question"],
+      deliver: () => ["sent the answer"], close: () => ["closed it", e.reason], stuck: () => ["has had it too long"],
+    }[e.kind]?.() ?? [null]; if (!text) continue;
+    const since = started.get(e.who) ?? "0";
+    const looked = e.kind === "request" ? [] : everything.filter(x => x.kind === "research" && x.who === e.who && x.at > since && x.at <= e.at && !opened.has(x)); looked.forEach(x => opened.add(x));
+    started.set(e.who, e.at);
+    const to = e.kind === "review" ? e.of : e.to, at = `${days.length > 1 ? `${e.at.slice(5, 10).replace("-", "/")} ` : ""}${hhmm(minutesOf(e.at))}`;
+    const cell = el("td", {}, ...(stamp ? [el("span", { className: `stamp ${stamp}`, textContent: stamp })] : []), el("span", { textContent: `${first(e.who)} ${text}.` }));
+    if (notes) cell.append(el("p", { className: "hand", textContent: notes }));
+    if (e.files?.length) cell.append(el("div", { className: "attach" }, ...e.files.filter(f => D.files[f]).map(name => { const b = el("button", { className: "btn", textContent: name }); b.onclick = () => { show("drive"); openFile(name); }; return b; })));
+    if (looked.length) cell.append(el("details", {}, el("summary", { textContent: `Looked at ${looked.length} thing${looked.length > 1 ? "s" : ""} first` }), el("ul", {}, ...looked.map(x => el("li", { textContent: x.what })))));
+    table.append(el("tr", {}, el("td", { textContent: at }), el("td", { textContent: e.item }), el("td", { textContent: full(e.who) }), el("td", { textContent: to ? full(to) : "" }), cell));
+  }
+  $("slip").replaceChildren(el("div", { className: "envelope" }, el("h2", { textContent: "INTER-OFFICE MAIL" }), el("p", { textContent: `${job.item}: ${job.title}. ${job.state}.` }),
+    el("table", {}, el("thead", {}, el("tr", {}, ...["Time", "No.", "From", "To", "Remarks"].map(h => el("th", { textContent: h })))), table)));
+}
+for (const job of [...jobs.values()].reverse()) { const b = el("button", {}, job.title, el("small", { textContent: `${job.item}, ${job.state.toLowerCase()}` })); b.onclick = () => { pick($("jobs"), b); openJob(job.item); }; $("jobs").append(b); }
+if (!jobs.size) $("jobs").append(el("p", { className: "empty", textContent: "Nobody has asked for anything." }));
+
 // Mail
 let mailbox = agents[0].id;
 function pick(list, button) { list.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b === button)); }
@@ -376,7 +429,7 @@ function openFile(name) {
       const wide = Math.max(8, ...s.rows.map(r => r.length)), table = el("table", { className: "xl" }); table.style.fontFamily = font;
       table.append(el("tr", {}, el("th"), ...Array.from({ length: wide }, (_, i) => el("th", { textContent: String.fromCharCode(65 + i % 26) }))));
       for (let r = 0; r < Math.max(s.rows.length + 6, 18); r++) table.append(el("tr", { className: r ? "" : "h" }, el("th", { textContent: r + 1 }), ...Array.from({ length: wide }, (_, c) => {
-        const cell = s.rows[r]?.[c], n = typeof cell?.v === "number"; return el("td", { className: n ? "n" : "", title: cell?.f ?? "", textContent: cell?.v == null ? "" : n ? cell.v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : cell.v }); })));
+        const cell = s.rows[r]?.[c], n = typeof cell?.v === "number" || /^-?\$?[\d,.]+%?$/.test(cell?.v ?? ""); return el("td", { className: n ? "n" : "", title: cell?.f ?? "", textContent: cell?.v == null ? "" : typeof cell.v === "number" ? cell.v.toLocaleString("en-US", { maximumFractionDigits: 2, useGrouping: false }) : cell.v }); })));
       return table; })));
   } else {
     const page = el("div", { className: "page" }); page.style.fontFamily = font; let ul = null;
@@ -388,13 +441,14 @@ function openFile(name) {
     out.replaceChildren(page);
   }
 }
-for (const name of Object.keys(D.files)) { const b = el("button", {}, name, el("small", { textContent: `Saved by ${people.get(author(name))?.name ?? "somebody"}` })); b.dataset.name = name; b.onclick = () => openFile(name); $("files").append(b); }
+for (const name of Object.keys(D.files)) { const b = el("button", {}, name, el("small", { textContent: `Saved by ${people.get(author(name))?.name ?? "the office"}` })); b.dataset.name = name; b.onclick = () => openFile(name); $("files").append(b); }
 
 function show(tab) {
   document.querySelectorAll(".tab").forEach(s => s.classList.toggle("on", s.id === tab));
   document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
   $("clock").textContent = hhmm(timeAt(seconds));
   if (tab === "floor") fit();
+  if (tab === "requests" && !$("slip").children.length && jobs.size) $("jobs").children[jobs.size - 1].click();
   if (tab === "mail" && !$("messages").children.length) $("folders").children[0].click();
   if (tab === "drive" && !$("file").children.length && $("files").children.length) $("files").children[0].click();
 }
@@ -402,12 +456,16 @@ document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => show(b.da
 addEventListener("keydown", e => { if (e.code === "Space" && !e.target.closest("button,input")) { e.preventDefault(); $("play").click(); } });
 new ResizeObserver(() => $("floor").classList.contains("on") && fit()).observe(canvas.parentElement);
 
-// #tab=mail&person=gary, #tab=drive&file=..., or #at=12.5 (seconds into the replay), for links and screenshots
-const ask = new URLSearchParams(location.hash.slice(1));
+// #tab=mail&person=gary, #tab=drive&file=..., #day=2026-10-06 or #at=12.5 (seconds into the replay), for links and screenshots
 if (ask.has("at")) seconds = clamp(+ask.get("at") || 0, 0, LENGTH);
-show(["floor", "mail", "cal", "drive"].includes(ask.get("tab")) ? ask.get("tab") : "floor");
+show(["floor", "requests", "mail", "cal", "drive"].includes(ask.get("tab")) ? ask.get("tab") : "floor");
 if (people.has(ask.get("person"))) $("folders").children[[...agents, ...humans].findIndex(p => p.id === ask.get("person"))].click();
 if (D.files[ask.get("file")]) openFile(ask.get("file"));
+if (jobs.has(ask.get("item"))) openJob(ask.get("item"));
+if (days.length > 1) {
+  $("day").hidden = false; $("day").append(...days.map(d => el("option", { value: d, textContent: new Date(`${d}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), selected: d === today })));
+  $("day").onchange = e => { location.hash = `day=${e.target.value}`; location.reload(); };
+}
 setPlaying(!ask.has("at") && !matchMedia("(prefers-reduced-motion: reduce)").matches);
 requestAnimationFrame(frame);
 </script>

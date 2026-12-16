@@ -18,7 +18,7 @@ def build_viewer(company: Company, contents: dict[str, bytes], ledger: Ledger, m
     files = {}
     for name, content in sorted(contents.items())[:MAX_FILES]:
         if name.endswith(".xlsx"):
-            sheets = documents.read_workbook(content)
+            sheets = documents.shown_workbook(content)
             files[name] = {"kind": "xlsx", "sheets": [
                 {"name": title, "rows": [[{"v": v, "f": f} for v, f in row] for row in rows]}
                 for title, rows in sheets.items()]}
