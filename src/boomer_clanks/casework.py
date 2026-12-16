@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from .desk import Desk
 
 QUOTED = re.compile(r"\n\s*(From: .*\n\s*(Sent|Date): |-+ ?Original Message ?-+|_{10,}|On .{5,80} wrote:)", re.I)
+PROMISES_A_FILE = re.compile(r"attach|spreadsheet|workbook|\.(xlsx|docx)", re.I)
 WAIT = "The answer comes by email, so leave it there and get on with something else."
 SAVEABLE = (".xlsx", ".docx", ".csv", ".txt", ".md", ".pdf", ".pptx")
 
@@ -125,8 +126,8 @@ class Casework:
             other = default or next(a for a in self.company.agents if a.id != self.agent.id)
             raise ToolError(f"{args.reviewer} gets the finished work, after a colleague has checked it. Send it to one first, such as {other.name}.")
         reviewer = self._colleague(args.reviewer) if args.reviewer else default
-        if not args.files and (unseen := self._unseen()) and re.search(r"attach|spreadsheet|workbook|\.(xlsx|docx)", args.message, re.I):
-            raise ToolError(f"you have not attached anything to check. Put it in `files`. You made: {', '.join(unseen)}.")
+        if not args.files and (forgotten := self._unseen(item, args.message)):
+            raise ToolError(f"you have not attached anything to check. Put it in `files`. You made: {', '.join(forgotten)}.")
         files = []
         for name in args.files:
             name, content = self._content(name)
@@ -210,6 +211,9 @@ class Casework:
         if item.status == "in review":
             raise ToolError(f"{item.id} is still with {self._who(item.reviewer)}. {WAIT}")
         self._unfinished(item)
+        if not args.files and (forgotten := item.files or self._unseen(item, args.message)):
+            raise ToolError(f"nothing is attached, and {self._who(item.given_by)} cannot see the S: drive. Put the finished work in `files`. "
+                            f"There is: {', '.join(forgotten)}.")
         authors, checkers = [], []
         papers = [self._content(name) for name in args.files]
         for name, content in papers:
@@ -318,10 +322,13 @@ class Casework:
 
     # Checking
 
-    def _unseen(self: Desk) -> list[str]:
-        """Files this agent made that nobody else has approved."""
-        return list(dict.fromkeys(p.name for p in list(self.log.papers.values())
-                                  if p.authors[-1:] == [self.agent.id] and not set(p.signed_by) - set(p.authors)))[-5:]
+    def _unseen(self: Desk, item: Item, message: str) -> list[str]:
+        """Files this agent made for this job that nobody else has approved. Small models forget to attach them."""
+        job = self.log.root(item).id
+        mine = [p for p in list(self.log.papers.values())
+                if p.authors[-1:] == [self.agent.id] and job in p.jobs and not set(p.signed_by) - set(p.authors)]
+        # With several jobs on the desk there is no telling which one a file is for, unless the message mentions one.
+        return list(dict.fromkeys(p.name for p in mine if p.jobs == [job] or PROMISES_A_FILE.search(message)))[-5:]
 
     def _vet(self: Desk, people: list[Person], body: str, files: list[str], original: Email | None = None) -> None:
         """An ordinary email is no way around having your figures checked."""

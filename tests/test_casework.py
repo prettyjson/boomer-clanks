@@ -88,6 +88,38 @@ def test_nothing_reaches_a_person_until_someone_who_did_not_write_it_has_signed_
     assert to_pat(b) == []
 
 
+def test_finished_files_are_not_left_behind(request_in):
+    """What a small model really did: it made the workbook, wrote "the census is complete", and attached nothing."""
+    b = request_in
+    linda, gary = b.desk("linda"), b.desk("gary")
+
+    def submit(message="The census is complete.", **more):
+        return linda.use("submit_work", {"work_request": "WR-001", "message": message, "reviewer": "Gary"} | more)
+
+    sheet(linda)
+    for attempt in (submit, lambda: deliver(linda, "It is complete.", files=[])):
+        with pytest.raises(ToolError, match="attached.*Supplies.xlsx"):
+            attempt()
+    submit(files=["Supplies.xlsx"])
+    gary.use("read_file", {"filename": "Supplies.xlsx"})
+    review(gary, "WR-001")
+    with pytest.raises(ToolError, match="Pat Whitfield cannot see the S: drive.*Supplies.xlsx"):
+        deliver(linda, "It is complete.", files=[])
+    assert to_pat(b) == [] and "closed" in deliver(linda, "It is complete.")
+
+
+def test_a_file_from_another_job_is_no_reason_to_stop(request_in):
+    b = request_in
+    linda, gary = b.desk("linda"), b.desk("gary")
+    sheet(linda, "Old draft.xlsx")
+    b.log.finish(b.log.items["WR-001"], "closed", b.clock.now())
+    b.office.send(PAT, [LINDA], [], "Lunch", "Is the kitchen open?")
+    second = linda.receive(b.office.unread(LINDA)[-1])
+    linda.use("submit_work", {"work_request": second.id, "message": "It is open.", "reviewer": "Gary"})
+    review(gary, second.id)
+    assert "closed" in linda.use("deliver_work", {"work_request": second.id, "message": "It is open."})
+
+
 def test_fixing_a_file_yourself_means_somebody_else_has_to_approve_it(request_in):
     b = request_in
     linda, gary = b.desk("linda"), b.desk("gary")

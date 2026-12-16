@@ -67,6 +67,8 @@ class Paper:
     sources: list[str] = field(default_factory=list)
     opened_by: list[str] = field(default_factory=list)
     signed_by: list[str] = field(default_factory=list)
+    jobs: list[str] = field(default_factory=list)
+    """The requests its author had open at the time. Usually one, and then that is what it is for."""
 
 
 def digest(content: bytes) -> str:
@@ -229,7 +231,8 @@ class WorkLog:
             earlier = self.papers.get(digest(before)) if before else None
             authors = [*(earlier.authors if earlier else []), author]
             self.papers[digest(content)] = Paper(name, list(dict.fromkeys(authors)),
-                                                 list(dict.fromkeys([*(earlier.sources if earlier else []), *sources])))
+                                                 list(dict.fromkeys([*(earlier.sources if earlier else []), *sources])),
+                                                 jobs=sorted({self.root(i).id for i in self.concerning(author)}))
             self.changed = True
 
     def paper(self, content: bytes) -> Paper | None:
