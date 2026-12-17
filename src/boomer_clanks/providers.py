@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 import anthropic
 import requests
 
+from . import DOCS
 from .config import Company, Price
 
 FREE = Price(input=0, output=0, cache_read=0, cache_write=0)
@@ -82,7 +83,7 @@ def choose(company: Company, provider: str | None = None, model: str | None = No
                 agent.model = None
         if company.model.startswith("claude-"):
             if not chosen.model:
-                raise ValueError(f"{chosen.name} has many models. Pick one with --model. See docs/AI_SETUP.md")
+                raise ValueError(f"{chosen.name} has many models. Pick one with --model. See {DOCS}/AI_SETUP.md")
             company.model = chosen.model
     company.prices = chosen.prices({a.model or company.model for a in company.agents}) | company.prices
     return chosen

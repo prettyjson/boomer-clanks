@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 import msal
 import requests
 
+from .. import DOCS
 from ..records import CABINET
 from .base import Email, Event, Office, OfficeError
 from .simulated import SimulatedOffice
@@ -104,7 +105,7 @@ class GraphOffice(Office):
         names = ["M365_TENANT_ID", "M365_CLIENT_ID", "M365_CLIENT_SECRET", "M365_DRIVE_ID"]
         missing = [n for n in names if not os.environ.get(n)]
         if missing:
-            raise ValueError(f"set {', '.join(missing)} first. See docs/M365_SETUP.md")
+            raise ValueError(f"set {', '.join(missing)} first. See {DOCS}/M365_SETUP.md")
         tenant, client_id, secret, drive = (os.environ[n] for n in names)
         app = msal.ConfidentialClientApplication(
             client_id, client_credential=secret, authority=f"https://login.microsoftonline.com/{tenant}")

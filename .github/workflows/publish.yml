@@ -1,0 +1,45 @@
+name: publish
+# Publishing a GitHub release puts that version on PyPI. PyPI trusts this workflow by name, so there is no token to leak.
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - name: The release and the package agree on the version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test -f "dist/boomer_clanks-${TAG#v}-py3-none-any.whl"
+      - name: It works away from the repo
+        run: |
+          python -m venv /tmp/fresh
+          /tmp/fresh/bin/pip install dist/*.whl
+          cd /tmp && /tmp/fresh/bin/boomer demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/boomer-clanks
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

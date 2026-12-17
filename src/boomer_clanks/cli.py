@@ -10,7 +10,7 @@ import webbrowser
 from datetime import datetime, time
 from pathlib import Path
 
-from . import __version__, providers
+from . import DOCS, __version__, providers
 from .brains import ClaudeBrain, ScriptedBrain
 from .building import Building, weekday
 from .casework import new_text
@@ -86,7 +86,7 @@ def finish(args, company: Company, office: SimulatedOffice, ledger: Ledger, mete
     folder = Path(args.output)
     office.save(folder)
     page = folder / "office.html"
-    page.write_text(build_viewer(company, office.files, ledger, meter, note))
+    page.write_text(build_viewer(company, office.files, ledger, meter, note), encoding="utf-8")
     print_scoreboard(ledger, meter)
     print(f"\n  Real files: {folder / 'S-Drive'}\n  Watch it back: {page}")
     if args.open:
@@ -177,7 +177,7 @@ def cmd_ask(args) -> None:
         elif item.live:
             print(f"  {item.id}: not finished. Run `boomer ask` without a question to carry on.")
     page = folder / "office.html"
-    page.write_text(building.replay())
+    page.write_text(building.replay(), encoding="utf-8")
     print(f"  Watch it back: {page}")
     if args.open:
         webbrowser.open(page.resolve().as_uri())
@@ -312,11 +312,11 @@ def main(argv: list[str] | None = None) -> None:
     demo.add_argument("story", nargs="?", choices=["report", "stapler"], default="report",
                       help="a compliance report, or a stapler (default: report)")
     demo.set_defaults(run=cmd_demo)
-    inbox = commands.add_parser("inbox", help="give them work from a web page on this computer (needs an AI model, see docs/AI_SETUP.md)")
+    inbox = commands.add_parser("inbox", help=f"give them work from a web page on this computer (needs an AI model, see {DOCS}/AI_SETUP.md)")
     inbox.add_argument("--port", type=int, default=8365)
     inbox.add_argument("--no-open", action="store_true", help="do not open a browser")
     inbox.set_defaults(run=cmd_inbox)
-    ask = commands.add_parser("ask", help="give them work from the command line (needs an AI model, see docs/AI_SETUP.md)")
+    ask = commands.add_parser("ask", help=f"give them work from the command line (needs an AI model, see {DOCS}/AI_SETUP.md)")
     ask.add_argument("task", nargs="?", help="what you would write in the email. Leave it out to carry on with open work")
     ask.add_argument("--subject", default="")
     ask.add_argument("--attach", nargs="+", default=[], metavar="FILE")
@@ -367,6 +367,10 @@ def main(argv: list[str] | None = None) -> None:
     demo.add_argument("--output", default=str(OUTPUT))
     demo.add_argument("--open", action="store_true", help="open the replay in a browser")
 
+    for stream in (sys.stdout, sys.stderr):
+        # Windows can't write an emoji to a file or a pipe in its usual encoding.
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     args = parser.parse_args(argv)
     try:
         args.run(args)

@@ -24,6 +24,24 @@ jobs:
       - run: boomer demo
       - run: boomer demo stapler
       - run: boomer bench --agents 10,100
+  # The package as somebody on Windows gets it, with the output going to a file and not a terminal.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install build pytest
+      - run: python -m build --wheel
+      - run: pip install (Get-ChildItem dist/*.whl).FullName
+      - run: boomer demo
+        working-directory: ${{ runner.temp }}
+      - run: boomer demo stapler > stapler.txt
+        working-directory: ${{ runner.temp }}
+      - run: boomer bench --agents 10
+        working-directory: ${{ runner.temp }}
+      - run: pytest -q
   site:
     runs-on: ubuntu-latest
     steps:

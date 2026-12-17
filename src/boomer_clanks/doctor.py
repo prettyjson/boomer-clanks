@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from . import DOCS
 from .config import Company
 from .office import OfficeError
 from .office.graph import GraphError, GraphOffice
@@ -52,5 +53,5 @@ def examine(company: Company, canary: str, office: GraphOffice | None = None) ->
             report(denied, f"{canary}: {what} is out of reach, as it should be" if denied else f"{canary}: {error}")
         except OfficeError as error:
             report(False, f"{canary}: {error}")
-    print("\n  Ready for a dry run." if healthy else "\n  Not ready. See docs/M365_SETUP.md.")
+    print("\n  Ready for a dry run." if healthy else f"\n  Not ready. See {DOCS}/M365_SETUP.md")
     return healthy

@@ -36,4 +36,4 @@ def build_viewer(company: Company, contents: dict[str, bytes], ledger: Ledger, m
         "cost": round(meter.spent, 2) if meter else None,
     }
     payload = json.dumps(data, default=str).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    return (Path(__file__).parent / "template.html").read_text().replace("__DATA__", payload)
+    return (Path(__file__).parent / "template.html").read_text(encoding="utf-8").replace("__DATA__", payload)

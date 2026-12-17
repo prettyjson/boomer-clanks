@@ -83,7 +83,7 @@ class Inbox:
         waiting = [{"subject": m.subject, "body": m.body, "files": m.attachments}
                    for m in b.office.unread(b.company.intake.email) if b.company.find(m.sender) is b.company.owner]
         return {
-            "now": f"{b.clock.now():%A, %B %-d, %-I:%M %p}", "working": self.working, "trouble": self.trouble,
+            "now": f"{b.clock.now():%A, %B} {b.clock.now().day}, {_time(b.clock.now())}", "working": self.working, "trouble": self.trouble,
             "spent": round(b.meter.spent, 2), "budget": b.meter.budget, "requests": requests, "waiting": waiting,
             "latest": [line for e in list(b.ledger.entries)[-60:] if (line := _line(e, names))][-5:]}
 
@@ -96,14 +96,19 @@ class Inbox:
         return {
             "id": item.id, "title": item.title, "status": status, "state": item.status,
             "mail": [{"from": m.sender if not b.company.find(m.sender) else b.company.find(m.sender).name,
-                      "mine": not b.company.agents_by_email.get(m.sender.lower()), "at": f"{m.sent:%a %-I:%M %p}",
+                      "mine": not b.company.agents_by_email.get(m.sender.lower()), "at": f"{m.sent:%a} {_time(m.sent)}",
                       "body": new_text(m.body), "files": m.attachments, "id": m.id} for m in b.mail_about(item)],
-            "trail": [{"at": f"{datetime.fromisoformat(e['at']):%a %-I:%M %p}", "kind": _stamp(e), "text": line}
+            "trail": [{"at": f"{at:%a} {_time(at)}", "kind": _stamp(e), "text": line}
                       for e in list(b.ledger.entries) if e.get("item", "").split("-")[:2] == item.id.split("-")
-                      and (line := _line(e, names))]}
+                      and (line := _line(e, names)) and (at := datetime.fromisoformat(e["at"]))]}
 
     def attachment(self, message_id: str, name: str) -> bytes:
         return self.building.office.fetch_attachment(self.building.company.owner.email, message_id, name)
+
+
+def _time(at: datetime) -> str:
+    """9:05 AM. Windows has no %-I."""
+    return f"{at:%I:%M %p}".lstrip("0")
 
 
 def _stamp(entry: dict) -> str:
@@ -167,7 +172,7 @@ def serve(inbox: Inbox, port: int = 8365) -> ThreadingHTTPServer:
                 if url.path == "/":
                     settings = {"key": key, "company": company.name, "motto": company.motto, "front": company.intake.name,
                                 "me": company.owner.name, "files": len(inbox.building.cabinet.names())}
-                    page = PAGE.read_text().replace("__SETTINGS__", json.dumps(settings).replace("<", "\\u003c"))
+                    page = PAGE.read_text(encoding="utf-8").replace("__SETTINGS__", json.dumps(settings).replace("<", "\\u003c"))
                     self._send(200, page.encode(), "text/html; charset=utf-8")
                 elif url.path == "/state":
                     self._send(200, json.dumps(inbox.state()).encode())

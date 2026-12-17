@@ -78,7 +78,7 @@ def enter(company: Company, office: Path, github: str, sol: str, request: str | 
                          "If anyone may read that too, add --everything. Otherwise do the job again in an office of its own, "
                          "with --output my-challenge, and pack it with --office my-challenge")
     punched = records / "timecards.jsonl"
-    cards = [json.loads(line) for line in punched.read_text().splitlines()] if punched.exists() else []
+    cards = [json.loads(line) for line in punched.read_text(encoding="utf-8").splitlines()] if punched.exists() else []
     files = {name: (office / "S-Drive" / name).read_bytes() for name in delivered[request]["files"]}
     entry = {
         "github": github, "sol": sol, "packed": datetime.now(UTC).isoformat(timespec="seconds"), "version": __version__,

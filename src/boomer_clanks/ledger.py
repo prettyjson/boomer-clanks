@@ -18,14 +18,14 @@ class Ledger:
         if path:
             path.parent.mkdir(parents=True, exist_ok=True)
             if resume and path.exists():
-                self.entries = [json.loads(line) for line in path.read_text().splitlines()]
+                self.entries = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
     def record(self, at: datetime, kind: str, who: str, **details) -> None:
         entry = {"at": at.isoformat(), "kind": kind, "who": who, **details}
         with self._lock:
             self.entries.append(entry)
             if self._path:
-                with self._path.open("a") as file:
+                with self._path.open("a", encoding="utf-8") as file:
                     file.write(json.dumps(entry) + "\n")
         if self._echo:
             self._echo(entry)

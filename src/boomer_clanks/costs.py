@@ -79,7 +79,7 @@ class Meter:
                 "output": usage.output_tokens or 0, "cost": round(cost, 6)}
         with self._lock:
             self.timecards.parent.mkdir(parents=True, exist_ok=True)
-            with self.timecards.open("a") as file:
+            with self.timecards.open("a", encoding="utf-8") as file:
                 file.write(json.dumps(card) + "\n")
 
     def reset(self) -> None:

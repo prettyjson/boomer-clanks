@@ -7,7 +7,7 @@ from contextlib import contextmanager
 
 import anthropic
 
-from .. import prompts, providers
+from .. import DOCS, prompts, providers
 from ..config import Agent, Company
 from ..costs import Meter
 from ..desk import Desk
@@ -27,7 +27,7 @@ def credentials():
         if "authentication method" not in str(error):
             raise
         raise SystemExit("No Claude credentials found. Run `ant auth login`, or set ANTHROPIC_API_KEY.\n"
-                         "To use another model, including a free one on this computer, see docs/AI_SETUP.md.") from error
+                         f"To use another model, including a free one on this computer, see {DOCS}/AI_SETUP.md") from error
     except anthropic.AuthenticationError as error:
         raise SystemExit("Claude did not accept the credentials. Run `ant auth login` again, or check ANTHROPIC_API_KEY.") from error
 

@@ -197,7 +197,7 @@ def load_company(name_or_path: str | Path) -> Company:
     if not path.exists():
         shipped = ", ".join(sorted(p.stem for p in COMPANIES.glob("*.yaml")))
         raise FileNotFoundError(f"no company at {path}. Shipped companies: {shipped}")
-    company = Company.model_validate(yaml.safe_load(path.read_text()))
+    company = Company.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
     if company.knowledge:
         company.knowledge = (path.parent / company.knowledge.expanduser()).resolve()
     return company

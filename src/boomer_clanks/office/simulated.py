@@ -150,7 +150,7 @@ class SimulatedOffice(Office):
                 "mail": {u: [asdict(m) for m in box.values()] for u, box in self.mail.items()},
                 "sent": {u: [asdict(m) for m in box] for u, box in self.sent.items()},
                 "calendar": {u: [asdict(e) for e in box.values()] for u, box in self.calendar.items()},
-            }, default=lambda d: d.isoformat(), indent=1))
+            }, default=lambda d: d.isoformat(), indent=1), encoding="utf-8")
             scratch.replace(records / "office.json")
 
     @classmethod
@@ -159,7 +159,7 @@ class SimulatedOffice(Office):
         path = folder / "records" / "office.json"
         if not path.exists():
             return office
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
 
         def dates(item: dict, *keys: str) -> dict:
             return item | {k: datetime.fromisoformat(item[k]).astimezone(now().tzinfo) for k in keys}

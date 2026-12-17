@@ -26,7 +26,7 @@ SHOWN = {"pct": "{:.1%}", "n": "{:,.0f}", "usd": "${:,.2f}", None: "{}"}
 
 class ScriptedBrain:
     def __init__(self, path: Path) -> None:
-        script = yaml.safe_load(path.read_text())
+        script = yaml.safe_load(path.read_text(encoding="utf-8"))
         self.date: date | None = script.get("date")
         self.mail_from_humans: list[dict] = script["humans"]
         self.beats: list[dict] = script["beats"]

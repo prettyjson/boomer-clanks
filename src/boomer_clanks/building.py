@@ -40,7 +40,7 @@ class Building:
         start = start or weekday(company)
         self._clock_file = records / "clock.txt"
         if self._clock_file.exists():
-            start = max(start, datetime.fromisoformat(self._clock_file.read_text()).astimezone(company.tz))
+            start = max(start, datetime.fromisoformat(self._clock_file.read_text(encoding="utf-8")).astimezone(company.tz))
         self.clock = SimulatedClock(start)
         self.office = SimulatedOffice.load(folder, self.clock.now)
         self.ledger = Ledger(records / "ledger.jsonl", echo, resume=True)
@@ -122,13 +122,13 @@ class Building:
             self.office.save(self.folder)
             self.log.save()
             self._clock_file.parent.mkdir(parents=True, exist_ok=True)
-            self._clock_file.write_text(self.clock.now().isoformat())
+            self._clock_file.write_text(self.clock.now().isoformat(), encoding="utf-8")
             entries = self.ledger.entries
             for entry in entries[self._filed:]:
                 if entry["kind"] == "deliver":
                     tray = self.out_tray(self.log.items[entry["item"]])
                     tray.mkdir(parents=True, exist_ok=True)
-                    (tray / "Cover note.txt").write_text(entry["message"] + "\n")
+                    (tray / "Cover note.txt").write_text(entry["message"] + "\n", encoding="utf-8")
                     for name in entry["files"]:
                         shutil.copyfile(self.folder / "S-Drive" / name, tray / name)
             self._filed = len(entries)

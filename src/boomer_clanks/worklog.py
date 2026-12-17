@@ -84,7 +84,7 @@ class WorkLog:
         self._pages: dict[tuple[str, str], set[int]] = {}
         self.lock = threading.RLock()
         if path and path.exists():
-            data = json.loads(path.read_text())
+            data = json.loads(path.read_text(encoding="utf-8"))
             self.papers = {k: Paper(**p) for k, p in data["papers"].items()}
             for raw in data["items"]:
                 for key in ("opened", "touched", "due"):
@@ -98,7 +98,7 @@ class WorkLog:
                 scratch = self.path.with_suffix(".tmp")
                 scratch.write_text(json.dumps(
                     {"items": [asdict(i) for i in self.items.values()], "papers": {k: asdict(p) for k, p in self.papers.items()}},
-                    default=lambda d: d.isoformat(), indent=1))
+                    default=lambda d: d.isoformat(), indent=1), encoding="utf-8")
                 scratch.replace(self.path)
 
     # Looking things up

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import re
-import resource
 import sys
 import threading
 import time
@@ -29,6 +28,11 @@ from .office.graph import GraphClient, GraphOffice
 from .pace import SimulatedClock
 from .viewer import build_viewer
 from .workday import Workday
+
+try:
+    import resource
+except ImportError:  # Windows keeps no count.
+    resource = None
 
 CHARS_PER_TOKEN = 3.5
 THINKING_TOKENS = 400  # Assumed per call.
@@ -260,9 +264,9 @@ def run(size: int, flat: bool = False, workers: int = 32, replay: Path | None = 
 
     if replay:
         replay.write_text(build_viewer(company, graph.files, ledger, meter,
-                                       f"{size} agents, simulated. Cost modelled on Claude Haiku 5.5, no AI was running."))
+                                       f"{size} agents, simulated. Cost modelled on Claude Haiku 5.5, no AI was running."), encoding="utf-8")
     score = ledger.scoreboard()
-    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2**20 if sys.platform == "darwin" else 2**10)
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2**20 if sys.platform == "darwin" else 2**10) if resource else 0
     sent = Counter(e["who"] for e in ledger.entries if e["kind"] == "email")
     return {
         "agents": size, "shape": "reply-all" if flat else "org chart", "wall_seconds": round(seconds, 1),
@@ -331,8 +335,8 @@ def main(sizes: list[int], folder: Path) -> None:
         charted.append((run(size), row))
         print(f"{size:>7,} agents: {row['deliveries']:>7,} inbox deliveries, "
               f"${row['cost_usd']['claude-opus-5-5']:,.2f} (org chart: ${charted[-1][0]['cost_usd']['claude-opus-5-5']:,.2f})")
-    (folder / "results.json").write_text(json.dumps({"runs": results, "org_chart_at_reply_all_sizes": [a for a, _ in charted]}, indent=1))
+    (folder / "results.json").write_text(json.dumps({"runs": results, "org_chart_at_reply_all_sizes": [a for a, _ in charted]}, indent=1), encoding="utf-8")
     (folder / "cost-per-agent.svg").write_text(cost_chart(
         [(a["agents"], a["cost_usd"]["claude-opus-5-5"] / a["agents"], b["cost_usd"]["claude-opus-5-5"] / b["agents"])
-         for a, b in charted]))
+         for a, b in charted]), encoding="utf-8")
     print(f"\nSaved to {folder}/")

@@ -40,7 +40,7 @@ class State:
         self.minutes_due: list[dict] = []
         self._lock = threading.Lock()
         if path and path.exists():
-            data = json.loads(path.read_text())
+            data = json.loads(path.read_text(encoding="utf-8"))
             self.day, self.spent, self.done = data["day"], data["spent"], set(data["done"])
             self.minutes_due = data["minutes_due"]
 
@@ -58,7 +58,7 @@ class State:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
                 scratch = self.path.with_suffix(".tmp")
                 scratch.write_text(json.dumps({"day": self.day, "spent": self.spent, "done": sorted(self.done),
-                                               "minutes_due": self.minutes_due}))
+                                               "minutes_due": self.minutes_due}), encoding="utf-8")
                 scratch.replace(self.path)
 
 
