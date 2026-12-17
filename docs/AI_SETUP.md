@@ -11,7 +11,7 @@ Your agents come with desks, opinions and calendar blocks. The thinking comes fr
 
 Whichever you pick, the agents send it the emails and files they're working on. Check that your company is fine with that.
 
-All the commands below are run from the `boomer-clanks` folder. If you haven't installed it yet, [do that first](../README.md#try-it-in-one-minute).
+If you haven't installed it yet, [do that first](../README.md#try-it-in-one-minute).
 
 ## Claude
 
@@ -35,7 +35,7 @@ This is a Claude Console account, which is billed separately from a claude.ai su
 **2. Open the office.**
 
 ```bash
-.venv/bin/boomer inbox --model haiku
+boomer inbox --model haiku
 ```
 
 | `--model` | Ten agents, one question | |
@@ -68,7 +68,7 @@ If you forget, Boomer Clanks tells you before anybody starts work.
 **4. Open the office.**
 
 ```bash
-.venv/bin/boomer inbox --provider ollama --model qwen3.5
+boomer inbox --provider ollama --model qwen3.5
 ```
 
 Agents take turns, because one computer runs one model at a time. Expect it to be slow. They're used to that.
@@ -80,7 +80,7 @@ We tried it on a Mac with 16 GB of memory. We asked `qwen3.5` what the sample co
 Load a model that supports tools, with a context length of 64,000, and start the server on its Developer page. Then use the model's name as LM Studio shows it:
 
 ```bash
-.venv/bin/boomer inbox --provider lmstudio --model openai/gpt-oss-20b
+boomer inbox --provider lmstudio --model openai/gpt-oss-20b
 ```
 
 If you turned on authentication, put the token in `LM_API_TOKEN`.
@@ -96,7 +96,7 @@ export OPENROUTER_API_KEY=your-key
 **2.** Pick a model from [the ones that support tools](https://openrouter.ai/models?supported_parameters=tools) and use its full name. Names ending in `:free` cost nothing.
 
 ```bash
-.venv/bin/boomer inbox --provider openrouter --model deepseek/deepseek-v4.1-flash
+boomer inbox --provider openrouter --model deepseek/deepseek-v4.1-flash
 ```
 
 Boomer Clanks looks up the price, so the budget works. A model that can't use tools is turned away at the door.
@@ -107,7 +107,7 @@ Boomer Clanks looks up the price, so the budget works. A model that can't use to
 
 ```bash
 export DEEPSEEK_API_KEY=your-key
-.venv/bin/boomer inbox --provider deepseek
+boomer inbox --provider deepseek
 ```
 
 You get `deepseek-flash` unless you ask for `--model deepseek-v4-pro`.
@@ -117,7 +117,7 @@ You get `deepseek-flash` unless you ask for `--model deepseek-v4-pro`.
 Anything that answers in [Claude's Messages format](https://platform.claude.com/docs/en/api/messages) will do. Give its address as the provider. If it needs a key, put it in `BOOMER_API_KEY`.
 
 ```bash
-.venv/bin/boomer inbox --provider http://localhost:8000 --model your-model
+boomer inbox --provider http://localhost:8000 --model your-model
 ```
 
 On this computer it's counted as free. Anywhere else, add its price to your company file, so that the budget means something:

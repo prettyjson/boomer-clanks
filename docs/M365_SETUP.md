@@ -18,7 +18,7 @@ Create one licensed user per agent. Put "(AI)" in the display name so nobody is 
 Then copy the starter company and fill in the real names. Use each mailbox's primary address, not an alias, or colleagues won't recognize each other:
 
 ```bash
-cp src/boomer_clanks/companies/pilot.yaml my-company.yaml
+curl -o my-company.yaml https://raw.githubusercontent.com/prettyjson/boomer-clanks/main/src/boomer_clanks/companies/pilot.yaml
 ```
 
 `front_desk:` is the agent your requests go to. `about:` is a sentence or two on what your company does.
@@ -105,7 +105,7 @@ To use a folder on the computer that runs the agents instead, set `knowledge:` i
 
 ## 5. Check it
 
-Copy `.env.example` to `.env`, fill it in, and load it:
+Copy [.env.example](../.env.example) to a file called `.env`, fill it in, and load it:
 
 ```bash
 set -a; source .env; set +a
@@ -114,7 +114,7 @@ set -a; source .env; set +a
 Pick a mailbox the app must not be able to open, such as your own. This is the canary:
 
 ```bash
-.venv/bin/boomer doctor --company my-company.yaml --canary you@yourcompany.com
+boomer doctor --company my-company.yaml --canary you@yourcompany.com
 ```
 
 If it says the app can open the canary, stop. A `Mail` or `Calendars` permission was probably granted in Entra. Remove it, wait, and check again.
@@ -122,7 +122,7 @@ If it says the app can open the canary, stop. A `Mail` or `Calendars` permission
 ## 6. Dry run
 
 ```bash
-.venv/bin/boomer run --company my-company.yaml
+boomer run --company my-company.yaml
 ```
 
 Email the front desk something small. The agents read their real mailboxes and files, and everything they would have sent, scheduled or saved is printed and kept in memory instead. This does use your AI model, so it can cost money, up to the daily budget in your company file.
@@ -130,7 +130,7 @@ Email the front desk something small. The agents read their real mailboxes and f
 ## 7. Go live
 
 ```bash
-.venv/bin/boomer run --company my-company.yaml --live
+boomer run --company my-company.yaml --live
 ```
 
 Leave it running on a computer that stays awake. It looks around the office every 15 minutes during working hours. Restarting it is safe: it remembers open work requests, which meetings were held and how much was spent today. The daily email and meeting counts start again from zero.

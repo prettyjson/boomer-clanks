@@ -160,9 +160,8 @@ footer p { margin-bottom:6px; }
       <p>No API key, no Microsoft account. This replays a scripted day on your own computer. You need Python 3.11 or newer.</p>
       <div class="prompt">
         <div>Command Prompt <button class="btn" type="button" data-copy>Copy</button></div>
-        <pre>git clone https://github.com/prettyjson/boomer-clanks &amp;&amp; cd boomer-clanks
-python3 -m venv .venv &amp;&amp; .venv/bin/pip install -e .
-.venv/bin/boomer demo --open</pre>
+        <pre>pip install boomer-clanks
+boomer demo --open</pre>
       </div>
       <p>Pat asks for the Q3 compliance report at 8:00. Linda gives it to Phyllis, who gives the numbers to Gary, who gives them to Tom. Tom counts nine people who no longer work there, so Gary sends it back. There is a meeting, which nobody asked for. Pat has the report and the workbook behind it at 2:30.</p>
     </div>
@@ -232,7 +231,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -e .
       <div class="prompt">
         <div>Command Prompt <button class="btn" type="button" data-copy>Copy</button></div>
         <pre>export BOOMER_MODEL=haiku
-.venv/bin/boomer inbox --knowledge ~/Documents/company-files</pre>
+boomer inbox --knowledge ~/Documents/company-files</pre>
       </div>
       <p><code>--knowledge</code> is your company's filing cabinet. Point it at a folder of policies, past reports and exports. They can search and read Word, Excel, PowerPoint, PDF, CSV and text files, and can't change any of them.</p>
       <p>They stop when the AI budget runs out. It's $10 per visit unless you change it.</p>

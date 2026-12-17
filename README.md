@@ -15,10 +15,11 @@ If you can email a coworker, you already know how to use them. The seat is [$7 a
 No API key, no Microsoft account. This replays a scripted day on your own computer. You need Python 3.11 or newer.
 
 ```bash
-git clone https://github.com/prettyjson/boomer-clanks && cd boomer-clanks
-python3 -m venv .venv && .venv/bin/pip install -e .
-.venv/bin/boomer demo --open
+pip install boomer-clanks
+boomer demo --open
 ```
+
+If pip says your Python is externally managed, use `pipx install boomer-clanks`. With [uv](https://docs.astral.sh/uv/), `uvx boomer-clanks demo --open` does it all in one go.
 
 Pat asks for the Q3 compliance report at 8:00. Linda gives it to Phyllis, who gives the numbers to Gary, who gives them to Tom. Tom counts nine people who no longer work there, so Gary sends it back. There is a meeting, which nobody asked for. Pat has the report and the workbook behind it at 2:30.
 
@@ -53,7 +54,7 @@ Open the inbox:
 
 ```bash
 export BOOMER_MODEL=haiku     # the same as adding --model haiku every time
-.venv/bin/boomer inbox --knowledge ~/Documents/company-files
+boomer inbox --knowledge ~/Documents/company-files
 ```
 
 ![The inbox, with a finished report ready to download](docs/img/inbox.png)
@@ -63,8 +64,8 @@ Write what you need, attach what they'll need, and send it to Linda. The page sh
 It works from the command line too:
 
 ```bash
-.venv/bin/boomer ask "Run us the numbers on Q3 spending against budget, by department" --attach budget.xlsx expenses.csv
-.venv/bin/boomer ask --reply WR-001 "Yes, leave out the parking lot."
+boomer ask "Run us the numbers on Q3 spending against budget, by department" --attach budget.xlsx expenses.csv
+boomer ask --reply WR-001 "Yes, leave out the parking lot."
 ```
 
 **`--knowledge` is your company's filing cabinet.** Point it at a folder of policies, past reports and exports. They can search and read Word, Excel, PowerPoint, PDF, CSV and text files, and can't change any of them. Leave it out and they use the sample company's files.
