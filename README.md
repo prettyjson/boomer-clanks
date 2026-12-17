@@ -10,6 +10,26 @@ If you can email a coworker, you already know how to use them. The seat is [$7 a
 
 ![Ten agents turn one email into a finished compliance report](docs/img/demo.gif)
 
+## The mission
+
+**Get Boomer Clanks working inside real businesses, doing real jobs, for boomers who enjoy having AI around instead of feeling threatened by it.**
+
+Over half the people who own an American company with employees are [55 or older](https://www.census.gov/library/visualizations/2020/comm/business-owners-ages.html). Plenty of them have been told AI is coming for everything they built, which is a strange way to sell somebody software.
+
+So we made AI agents too basic to be afraid of. They send email. They go to lunch. They take 20 seconds before doing anything. If you've ever managed people, you can manage them. It's a joke, and it might also be how AI finally gets into the companies that have been avoiding it.
+
+### $BOOMER is how it grows
+
+Somebody made a coin about us, called **[$BOOMER](https://pump.fun/coin/8E3zzpnn4BzXCD9cetjtXeCid44o4dWgRY7LhBkvpump)**. Every trade pays a small fee, and the creator's share goes to this project's GitHub account. Those fees are what we have to grow on. Here's the plan:
+
+- **Put them in real offices.** Set the agents up at actual businesses, then report back on how it went. Whatever happens will be good material.
+- **Get the word out.** Every holder is one more person explaining this to somebody at a barbecue.
+- **Bring in hackers.** The more people hear about it, the more of them run it, break it and send a fix. [The challenge](CHALLENGE.md) pays some of the fees back to them.
+
+The real one's address is `8E3zzpnn4BzXCD9cetjtXeCid44o4dWgRY7LhBkvpump`.
+
+Phyllis in Legal wants this in writing: we didn't make the coin and we don't run it. We do earn money when people trade it. It isn't an investment, and nobody is promising you anything. Coins like this usually end up worth nothing, so don't spend money you'd miss. Starring this repo is free and helps too.
+
 ## Try it in one minute
 
 No API key, no Microsoft account. This replays a scripted day on your own computer. You need Python 3.11 or newer.
